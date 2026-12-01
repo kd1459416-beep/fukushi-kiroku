@@ -4,7 +4,6 @@
 // =========================================================
 
 const FONT_SIZE_KEY = "fontSize";
-const STAFF_NAME_KEY = "staffName";
 
 export const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -45,13 +44,6 @@ export function setupFontSize() {
   document.querySelectorAll(".font-size__button").forEach((button) => {
     button.addEventListener("click", () => applyFontSize(button.dataset.size));
   });
-}
-
-// ---- 記入者 ----
-
-export function setupStaffInput(input) {
-  input.value = loadSetting(STAFF_NAME_KEY, "");
-  input.addEventListener("change", () => saveSetting(STAFF_NAME_KEY, input.value.trim()));
 }
 
 // ---- 日付と時刻 ----
@@ -188,19 +180,23 @@ export async function apiFetch(url, options = {}) {
   }
   return response;
 }
-
 // ---- ログイン中の職員 ----
+
+let signedInStaff = null;
+
+export function currentStaffName() {
+  return signedInStaff?.name ?? "";
+}
 
 export async function setupAccount() {
   const nameArea = document.getElementById("account-name");
   const logoutButton = document.getElementById("logout-button");
-  let me = null;
 
   try {
     const response = await apiFetch("/api/me");
     if (response.ok) {
-      me = await response.json();
-      nameArea.textContent = `${me.name} さん`;
+      signedInStaff = await response.json();
+      nameArea.textContent = `${signedInStaff.name} さん`;
     }
   } catch (error) {
     console.error(error);
@@ -217,5 +213,5 @@ export async function setupAccount() {
     }
   });
 
-  return me;
+  return signedInStaff;
 }

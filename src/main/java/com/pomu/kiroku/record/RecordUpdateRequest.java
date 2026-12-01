@@ -8,6 +8,5 @@ public record RecordUpdateRequest(
         RecordCategory category,
         String content,
         boolean important,
-        String updatedBy,
         String reason) {
 }

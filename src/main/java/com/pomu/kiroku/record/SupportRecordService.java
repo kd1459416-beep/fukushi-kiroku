@@ -1,5 +1,6 @@
 package com.pomu.kiroku.record;
 
+import com.pomu.kiroku.staff.CurrentStaff;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -12,15 +13,19 @@ public class SupportRecordService {
 
     private final SupportRecordRepository recordRepository;
     private final SupportRecordHistoryRepository historyRepository;
+    private final CurrentStaff currentStaff;
 
     public SupportRecordService(SupportRecordRepository recordRepository,
-                                SupportRecordHistoryRepository historyRepository) {
+                                SupportRecordHistoryRepository historyRepository,
+                                CurrentStaff currentStaff) {
         this.recordRepository = recordRepository;
         this.historyRepository = historyRepository;
+        this.currentStaff = currentStaff;
     }
 
     @Transactional
     public SupportRecord create(SupportRecord record) {
+        record.setCreatedBy(currentStaff.name());
         SupportRecord saved = recordRepository.save(record);
         historyRepository.save(
                 SupportRecordHistory.of(saved, HistoryAction.CREATED, 0L, saved.getCreatedBy(), null));
@@ -34,11 +39,12 @@ public class SupportRecordService {
         if (record.isCancelled()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "取り消し済みの記録は修正できません。");
         }
+        String staffName = currentStaff.name();
         record.applyUpdate(request.recordTime(), request.category(),
-                request.content(), request.important(), request.updatedBy());
+                request.content(), request.important(), staffName);
         historyRepository.save(
                 SupportRecordHistory.of(record, HistoryAction.UPDATED,
-                        request.version() + 1, request.updatedBy(), request.reason()));
+                        request.version() + 1, staffName, request.reason()));
         return record;
     }
 
@@ -49,10 +55,11 @@ public class SupportRecordService {
         if (record.isCancelled()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "この記録はすでに取り消されています。");
         }
-        record.cancel(request.cancelledBy(), request.reason());
+        String staffName = currentStaff.name();
+        record.cancel(staffName, request.reason());
         historyRepository.save(
                 SupportRecordHistory.of(record, HistoryAction.CANCELLED,
-                        request.version() + 1, request.cancelledBy(), request.reason()));
+                        request.version() + 1, staffName, request.reason()));
         return record;
     }
 

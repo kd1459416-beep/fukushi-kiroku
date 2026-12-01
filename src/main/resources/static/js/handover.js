@@ -1,6 +1,7 @@
 import {
   apiFetch,
   createElement,
+  currentStaffName,
   compareRooms,
   errorMessage,
   formatDate,
@@ -12,7 +13,6 @@ import {
   saveSetting,
   setupAccount,
   setupFontSize,
-  setupStaffInput,
   showToast,
   todayString,
 } from "./common.js";
@@ -25,7 +25,6 @@ const CATEGORY_ORDER = [
 ];
 
 const dateInput = document.getElementById("handover-date");
-const staffInput = document.getElementById("staff-name");
 const title = document.getElementById("handover-title");
 const itemsArea = document.getElementById("handover-items");
 const notesList = document.getElementById("handover-notes");
@@ -274,12 +273,6 @@ async function addMarker() {
   if (pendingMarker === null) {
     return;
   }
-  const staffName = staffInput.value.trim();
-  if (staffName === "") {
-    showToast("上の「記入者」に名前を入れてから押してください。");
-    staffInput.focus();
-    return;
-  }
   if (pendingMarker.text.length > MAX_MARKER_LENGTH) {
     showToast(`マーカーは${MAX_MARKER_LENGTH}文字までにしてください。`);
     return;
@@ -289,7 +282,7 @@ async function addMarker() {
     const response = await apiFetch("/api/handover/highlights", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...pendingMarker, createdBy: staffName }),
+      body: JSON.stringify(pendingMarker),    
     });
     if (!response.ok) {
       throw new Error(await readErrorMessage(response, "マーカーを引けませんでした。"));
@@ -327,15 +320,9 @@ function showFormError(message) {
 }
 
 async function addNote(event) {
-  event.preventDefault();
-  const staffName = staffInput.value.trim();
+    event.preventDefault();
   const content = noteForm.elements.content.value.trim();
 
-  if (staffName === "") {
-    showFormError("上の「記入者」に名前を入れてください。");
-    staffInput.focus();
-    return;
-  }
   if (content === "") {
     showFormError("申し送りの内容を入れてください。");
     noteForm.elements.content.focus();
@@ -351,13 +338,12 @@ async function addNote(event) {
     const response = await apiFetch("/api/handover/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ noteDate: currentDate, content: content, createdBy: staffName }),
-    });
+      body: JSON.stringify({ noteDate: currentDate, content: content }),    });
     if (!response.ok) {
       throw new Error(await readErrorMessage(response, "追加できませんでした。"));
     }
     noteForm.elements.content.value = "";
-    showToast(`申し送りを追加しました（${staffName}）`);
+    showToast(`申し送りを追加しました（${currentStaffName()}）`);
     await loadHandover();
   } catch (error) {
     console.error(error);
@@ -373,7 +359,6 @@ async function addNote(event) {
 function init() {
   setupFontSize();
   setupAccount();
-  setupStaffInput(staffInput);
   dateInput.value = todayString();
   applyGroupMode(loadSetting(GROUP_MODE_KEY, "resident"));
 

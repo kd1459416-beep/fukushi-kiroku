@@ -2,6 +2,7 @@ package com.pomu.kiroku.schedule;
 
 import com.pomu.kiroku.resident.Resident;
 import com.pomu.kiroku.resident.ResidentRepository;
+import com.pomu.kiroku.staff.CurrentStaff;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -25,11 +26,14 @@ public class ScheduleController {
 
     private final ScheduleEventRepository eventRepository;
     private final ResidentRepository residentRepository;
+    private final CurrentStaff currentStaff;
 
     public ScheduleController(ScheduleEventRepository eventRepository,
-                              ResidentRepository residentRepository) {
+                              ResidentRepository residentRepository,
+                              CurrentStaff currentStaff) {
         this.eventRepository = eventRepository;
         this.residentRepository = residentRepository;
+        this.currentStaff = currentStaff;
     }
 
     @GetMapping
@@ -53,9 +57,6 @@ public class ScheduleController {
         if (isBlank(request.title())) {
             throw badRequest("予定の内容を入れてください。");
         }
-        if (isBlank(request.createdBy())) {
-            throw badRequest("記入者の名前を入れてください。");
-        }
         if (request.endDate() != null && request.endDate().isBefore(request.startDate())) {
             throw badRequest("終わりの日は、始まりの日と同じか、それより後にしてください。");
         }
@@ -68,22 +69,19 @@ public class ScheduleController {
                 request.title().trim(),
                 request.residentId(),
                 isBlank(request.note()) ? null : request.note().trim(),
-                request.createdBy().trim());
+                currentStaff.name());
         ScheduleEvent saved = eventRepository.save(event);
         return toViews(List.of(saved)).get(0);
     }
 
-        @PostMapping("/{id}/cancel")
-    public void cancel(@PathVariable UUID id, @RequestBody ScheduleCancelRequest request) {
-        if (request == null || isBlank(request.cancelledBy())) {
-            throw badRequest("記入者の名前を入れてください。");
-        }
+    @PostMapping("/{id}/cancel")
+    public void cancel(@PathVariable UUID id) {
         ScheduleEvent event = eventRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "予定が見つかりません。"));
         if (event.isCancelled()) {
             return;
         }
-        event.cancel(request.cancelledBy().trim());
+        event.cancel(currentStaff.name());
         eventRepository.save(event);
     }
 

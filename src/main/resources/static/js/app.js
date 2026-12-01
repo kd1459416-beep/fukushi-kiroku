@@ -3,6 +3,7 @@ import {
   compareRooms,
   createButton,
   createElement,
+  currentStaffName,
   currentTime,
   errorMessage,
   formatDate,
@@ -11,7 +12,6 @@ import {
   readErrorMessage,
   setupAccount,
   setupFontSize,
-  setupStaffInput,
   showToast,
   todayString,
 } from "./common.js";
@@ -33,7 +33,6 @@ const ACTION_LABELS = { CREATED: "作成", UPDATED: "修正", CANCELLED: "取り
 
 const residentFilter = document.getElementById("resident-filter");
 const dateInput = document.getElementById("record-date");
-const staffInput = document.getElementById("staff-name");
 const board = document.getElementById("record-board");
 const recordFormTemplate = document.getElementById("record-form-template");
 const cancelFormTemplate = document.getElementById("cancel-form-template");
@@ -308,15 +307,6 @@ function showFormError(form, message) {
   form.querySelector(".record-form__error").textContent = message;
 }
 
-function readStaffName(form) {
-  const staffName = staffInput.value.trim();
-  if (staffName === "") {
-    showFormError(form, "上の「記入者」に名前を入れてください。");
-    staffInput.focus();
-    return null;
-  }
-  return staffName;
-}
 
 function readContent(form) {
   const content = form.elements.content.value.trim();
@@ -416,10 +406,6 @@ async function createRecord(form, category) {
     form.elements.residentId.focus();
     return;
   }
-  const staffName = readStaffName(form);
-  if (staffName === null) {
-    return;
-  }
   const content = readContent(form);
   if (content === null) {
     return;
@@ -436,16 +422,11 @@ async function createRecord(form, category) {
       category: category.key,
       content: content,
       important: form.elements.important.checked,
-      createdBy: staffName,
     },
-  }, `${residentName(residentId)}さんの記録を保存しました（${currentTime()} ${staffName}）`);
+  }, `${residentName(residentId)}さんの記録を保存しました（${currentTime()} ${currentStaffName()}）`);
 }
 
 async function updateRecord(form, record) {
-  const staffName = readStaffName(form);
-  if (staffName === null) {
-    return;
-  }
   const content = readContent(form);
   if (content === null) {
     return;
@@ -460,17 +441,12 @@ async function updateRecord(form, record) {
       category: record.category,
       content: content,
       important: form.elements.important.checked,
-      updatedBy: staffName,
       reason: form.elements.reason.value || null,
     },
-  }, `${residentName(record.residentId)}さんの記録を修正しました（${currentTime()} ${staffName}）`);
+  }, `${residentName(record.residentId)}さんの記録を修正しました（${currentTime()} ${currentStaffName()}）`);
 }
 
 async function cancelRecord(form, record) {
-  const staffName = readStaffName(form);
-  if (staffName === null) {
-    return;
-  }
   const reason = form.elements.reason.value;
   if (reason === "") {
     showFormError(form, "取り消す理由を選んでください。");
@@ -482,10 +458,9 @@ async function cancelRecord(form, record) {
     method: "POST",
     body: {
       version: record.version,
-      cancelledBy: staffName,
       reason: reason,
     },
-  }, `${residentName(record.residentId)}さんの記録を取り消しました（${currentTime()} ${staffName}）`);
+  }, `${residentName(record.residentId)}さんの記録を取り消しました（${currentTime()} ${currentStaffName()}）`);
 }
 
 async function sendForm(form, request, successMessage) {
@@ -621,7 +596,6 @@ function createChange(label, beforeText, afterText) {
 async function init() {
   setupFontSize();
   setupAccount();
-  setupStaffInput(staffInput);
   dateInput.value = todayString();
 
   residentFilter.addEventListener("change", changeFilter);

@@ -231,7 +231,6 @@ button { cursor: pointer; }
 .selector__item--end { margin-left: auto; }
 .selector__label { font-size: 0.9rem; font-weight: 700; color: var(--color-sub); }
 .selector__input { min-width: 12rem; }
-#staff-name { min-width: 8rem; }
 
 .date-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 

@@ -2,6 +2,7 @@ import {
   apiFetch,
   createButton,
   createElement,
+  currentStaffName,
   errorMessage,
   formatDate,
   formatJapaneseDate,
@@ -10,7 +11,6 @@ import {
   readErrorMessage,
   setupAccount,
   setupFontSize,
-  setupStaffInput,
   showToast,
   todayString,
 } from "./common.js";
@@ -26,7 +26,6 @@ const MAX_CHIPS = 3;
 
 const monthTitle = document.getElementById("month-title");
 const grid = document.getElementById("calendar-grid");
-const staffInput = document.getElementById("staff-name");
 const dayTitle = document.getElementById("day-title");
 const dayEvents = document.getElementById("day-events");
 const addButton = document.getElementById("add-event");
@@ -242,27 +241,17 @@ function renderDay(events) {
 // ---- 予定を取り消す ----
 
 async function cancelEvent(event) {
-  const staffName = staffInput.value.trim();
-  if (staffName === "") {
-    showToast("上の「記入者」に名前を入れてから押してください。");
-    staffInput.focus();
-    return;
-  }
   const ok = window.confirm(`「${event.title}」を取り消しますか？\n取り消した予定は、カレンダーと今日の予定に表示されなくなります。`);
   if (!ok) {
     return;
   }
 
   try {
-    const response = await apiFetch(`/api/schedule/${event.id}/cancel`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cancelledBy: staffName }),
-    });
+    const response = await apiFetch(`/api/schedule/${event.id}/cancel`, { method: "POST" });
     if (!response.ok) {
       throw new Error(await readErrorMessage(response, "予定を取り消せませんでした。"));
     }
-    showToast(`「${event.title}」を取り消しました（${staffName}）`);
+    showToast(`「${event.title}」を取り消しました（${currentStaffName()}）`);
     await showMonth(viewYear, viewMonth);
     await loadDay();
   } catch (error) {
@@ -274,16 +263,10 @@ async function cancelEvent(event) {
 // ---- 予定を入れる ----
 
 async function saveEvent(submitEvent) {
-  submitEvent.preventDefault();
-  const staffName = staffInput.value.trim();
+   submitEvent.preventDefault();
   const title = eventForm.elements.title.value.trim();
   const endDate = eventForm.elements.endDate.value;
 
-  if (staffName === "") {
-    showFormError("上の「記入者」に名前を入れてください。");
-    staffInput.focus();
-    return;
-  }
   if (title === "") {
     showFormError("予定の内容を入れてください。");
     eventForm.elements.title.focus();
@@ -312,7 +295,6 @@ async function saveEvent(submitEvent) {
         title: title,
         residentId: eventForm.elements.residentId.value || null,
         note: eventForm.elements.note.value.trim() || null,
-        createdBy: staffName,
       }),
     });
     if (!response.ok) {
@@ -336,7 +318,6 @@ async function saveEvent(submitEvent) {
 async function init() {
   setupFontSize();
   setupAccount();
-  setupStaffInput(staffInput);
 
   for (const type of EVENT_TYPES) {
     eventForm.elements.type.append(new Option(type.label, type.key));

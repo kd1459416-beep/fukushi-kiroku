@@ -4,6 +4,7 @@ import com.pomu.kiroku.record.SupportRecord;
 import com.pomu.kiroku.record.SupportRecordRepository;
 import com.pomu.kiroku.resident.Resident;
 import com.pomu.kiroku.resident.ResidentRepository;
+import com.pomu.kiroku.staff.CurrentStaff;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -32,15 +33,18 @@ public class HandoverController {
     private final ResidentRepository residentRepository;
     private final HandoverNoteRepository noteRepository;
     private final HandoverHighlightRepository highlightRepository;
+    private final CurrentStaff currentStaff;
 
     public HandoverController(SupportRecordRepository recordRepository,
                               ResidentRepository residentRepository,
                               HandoverNoteRepository noteRepository,
-                              HandoverHighlightRepository highlightRepository) {
+                              HandoverHighlightRepository highlightRepository,
+                              CurrentStaff currentStaff) {
         this.recordRepository = recordRepository;
         this.residentRepository = residentRepository;
         this.noteRepository = noteRepository;
         this.highlightRepository = highlightRepository;
+        this.currentStaff = currentStaff;
     }
 
     @GetMapping
@@ -93,11 +97,8 @@ public class HandoverController {
         if (isBlank(request.content())) {
             throw badRequest("申し送りの内容を入れてください。");
         }
-        if (isBlank(request.createdBy())) {
-            throw badRequest("記入者の名前を入れてください。");
-        }
         HandoverNote note = new HandoverNote(
-                request.noteDate(), request.content().trim(), request.createdBy().trim());
+                request.noteDate(), request.content().trim(), currentStaff.name());
         return noteRepository.save(note);
     }
 
@@ -108,9 +109,6 @@ public class HandoverController {
         }
         if (isBlank(request.text())) {
             throw badRequest("マーカーを引く文字を選んでください。");
-        }
-        if (isBlank(request.createdBy())) {
-            throw badRequest("記入者の名前を入れてください。");
         }
         String text = request.text().trim();
         if (text.length() > MAX_HIGHLIGHT_LENGTH) {
@@ -135,7 +133,7 @@ public class HandoverController {
             return;
         }
         highlightRepository.save(
-                new HandoverHighlight(request.targetType(), request.targetId(), text, request.createdBy().trim()));
+                new HandoverHighlight(request.targetType(), request.targetId(), text, currentStaff.name()));
     }
 
     @DeleteMapping("/highlights/{id}")
