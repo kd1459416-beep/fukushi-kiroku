@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>予定｜支援記録</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header__left">
+      <h1 class="header__title">支援記録</h1>
+      <nav class="nav" aria-label="画面の切り替え">
+        <a href="/" class="nav__link">記録</a>
+        <a href="/handover.html" class="nav__link">申し送り</a>
+        <a href="/calendar.html" class="nav__link is-current" aria-current="page">予定</a>
+      </nav>
+    </div>
+    <div class="font-size" role="group" aria-label="文字の大きさ">
+      <span class="font-size__label">文字の大きさ</span>
+      <button type="button" class="font-size__button" data-size="normal">標準</button>
+      <button type="button" class="font-size__button" data-size="large">大</button>
+      <button type="button" class="font-size__button" data-size="xlarge">特大</button>
+    </div>
+  </header>
+
+  <main class="main main--wide">
+    <section class="selector">
+      <div class="selector__item">
+        <span class="selector__label">月</span>
+        <div class="date-nav">
+          <button type="button" id="prev-month" class="date-nav__button">◀ 前の月</button>
+          <span id="month-title" class="month-title" aria-live="polite"></span>
+          <button type="button" id="next-month" class="date-nav__button">次の月 ▶</button>
+          <button type="button" id="this-month" class="date-nav__button">今日</button>
+        </div>
+      </div>
+      <label class="selector__item">
+        <span class="selector__label">記入者</span>
+        <input type="text" id="staff-name" class="selector__input" placeholder="例：山田" autocomplete="off">
+      </label>
+    </section>
+
+    <div class="calendar-layout">
+      <section class="calendar" aria-label="月のカレンダー">
+        <div class="calendar__weekdays" aria-hidden="true">
+          <span class="calendar__weekday calendar__weekday--sun">日</span>
+          <span class="calendar__weekday">月</span>
+          <span class="calendar__weekday">火</span>
+          <span class="calendar__weekday">水</span>
+          <span class="calendar__weekday">木</span>
+          <span class="calendar__weekday">金</span>
+          <span class="calendar__weekday calendar__weekday--sat">土</span>
+        </div>
+        <div id="calendar-grid" class="calendar__grid"></div>
+      </section>
+
+      <section class="day-panel">
+        <div class="day-panel__header">
+          <h2 id="day-title" class="day-panel__title"></h2>
+          <button type="button" id="add-event" class="category__add">＋ 予定を入れる</button>
+        </div>
+
+        <form id="event-form" class="record-form" hidden>
+          <label class="record-form__field">
+            <span class="record-form__label">種類</span>
+            <select name="type" class="record-form__select"></select>
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">内容</span>
+            <input type="text" name="title" class="selector__input" placeholder="例：内科の定期受診" autocomplete="off">
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">時刻 <span class="form-hint">（空のままなら終日）</span></span>
+            <input type="time" name="startTime" class="record-form__time">
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">利用者 <span class="form-hint">（施設全体の予定なら選ばない）</span></span>
+            <select name="residentId" class="record-form__select"></select>
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">終わりの日 <span class="form-hint">（入院など、何日か続くときだけ）</span></span>
+            <input type="date" name="endDate" class="selector__input">
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">メモ</span>
+            <textarea name="note" class="record-form__content" rows="2"></textarea>
+          </label>
+          <p class="record-form__error" role="alert"></p>
+          <div class="record-form__actions">
+            <button type="submit" class="record-form__save">予定を保存する</button>
+            <button type="button" id="event-cancel" class="record-form__cancel">やめる</button>
+          </div>
+        </form>
+
+        <ul id="day-events" class="day-panel__list"></ul>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/calendar.js"></script>
+</body>
+</html>

@@ -1,6 +1,11 @@
 const FONT_SIZE_KEY = "fontSize";
 const STAFF_NAME_KEY = "staffName";
+const GROUP_MODE_KEY = "handoverGroupMode";
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+const CATEGORY_ORDER = [
+  "日中活動", "食事", "入浴", "排泄", "体調・バイタル",
+  "服薬", "夜間の様子", "家族・外部との連絡", "その他",
+];
 
 const dateInput = document.getElementById("handover-date");
 const staffInput = document.getElementById("staff-name");
@@ -9,8 +14,11 @@ const itemsArea = document.getElementById("handover-items");
 const notesList = document.getElementById("handover-notes");
 const noteForm = document.getElementById("note-form");
 const toast = document.getElementById("toast");
+const groupModeInputs = document.querySelectorAll('input[name="group-mode"]');
 
 let currentDate = "";
+let currentItems = [];
+let groupMode = "resident";
 let toastTimer = null;
 
 // ---- ブラウザに覚えさせる ----
@@ -85,6 +93,17 @@ function shiftDate(days) {
   moveToDate(formatDate(date));
 }
 
+// ---- まとめ方の切り替え ----
+
+function applyGroupMode(mode) {
+  groupMode = mode === "category" ? "category" : "resident";
+  groupModeInputs.forEach((input) => {
+    input.checked = input.value === groupMode;
+  });
+  saveSetting(GROUP_MODE_KEY, groupMode);
+  renderItems();
+}
+
 // ---- サーバーから申し送りを取ってくる ----
 
 async function loadHandover() {
@@ -94,12 +113,15 @@ async function loadHandover() {
   try {
     const response = await fetch(`/api/handover?date=${currentDate}`);
     if (!response.ok) {
-      throw new Error();
+      throw new Error(`申し送りを取得できませんでした（${response.status}）`);
     }
     const data = await response.json();
-    renderItems(data.items);
+    currentItems = data.items;
+    renderItems();
     renderNotes(data.notes);
   } catch (error) {
+    console.error(error);
+    currentItems = [];
     itemsArea.textContent = "申し送りを読み込めませんでした。時間をおいてもう一度開いてください。";
     notesList.innerHTML = "";
   }
@@ -116,29 +138,50 @@ function createElement(tagName, className, text) {
   return element;
 }
 
-function renderItems(items) {
+function residentLabel(item) {
+  return `${item.room ?? ""} ${item.residentName}`.trim();
+}
+
+function compareRooms(a, b) {
+  return (a.room ?? "").localeCompare(b.room ?? "", "ja", { numeric: true });
+}
+
+function groupItems(items) {
+  let sorted;
+  if (groupMode === "category") {
+    sorted = [...items].sort((a, b) =>
+      CATEGORY_ORDER.indexOf(a.categoryLabel) - CATEGORY_ORDER.indexOf(b.categoryLabel) ||
+      a.recordTime.localeCompare(b.recordTime) ||
+      compareRooms(a, b));
+  } else {
+    sorted = [...items].sort((a, b) =>
+      compareRooms(a, b) || a.recordTime.localeCompare(b.recordTime));
+  }
+
+  const groups = new Map();
+  for (const item of sorted) {
+    const key = groupMode === "category" ? item.categoryLabel : residentLabel(item);
+    if (!groups.has(key)) {
+      groups.set(key, []);
+    }
+    groups.get(key).push(item);
+  }
+  return groups;
+}
+
+function renderItems() {
   itemsArea.innerHTML = "";
-  if (items.length === 0) {
+  if (currentItems.length === 0) {
     itemsArea.append(createElement("p", "handover__empty", "この日の●重要の記録はありません。"));
     return;
   }
 
-  const groups = new Map();
-  for (const item of items) {
-    const name = `${item.room ?? ""} ${item.residentName}`.trim();
-    if (!groups.has(name)) {
-      groups.set(name, []);
-    }
-    groups.get(name).push(item);
-  }
-
-  for (const [name, groupItems] of groups) {
-    const section = createElement("section", "handover__resident");
-    section.append(createElement("h4", "handover__resident-name", name));
+  for (const [groupName, itemsInGroup] of groupItems(currentItems)) {    const section = createElement("section", "handover__resident");
+    section.append(createElement("h4", "handover__resident-name", groupName));
 
     const list = createElement("ul", "handover__list");
-    for (const item of groupItems) {
-      const row = createElement("li", "handover__item");
+    for (const item of itemsInGroup) {      const row = createElement("li", "handover__item");
+      const tag = groupMode === "category" ? residentLabel(item) : item.categoryLabel;
       let author = `（${item.createdBy}`;
       if (item.updatedBy) {
         author += `、修正：${item.updatedBy}`;
@@ -146,7 +189,7 @@ function renderItems(items) {
       author += "）";
       row.append(
         createElement("span", "handover__time", item.recordTime.slice(0, 5)),
-        createElement("span", "handover__category", item.categoryLabel),
+        createElement("span", "handover__category", tag),
         createElement("span", "handover__content", item.content),
         createElement("span", "handover__author", author),
       );
@@ -214,6 +257,7 @@ async function addNote(event) {
     showToast(`申し送りを追加しました（${staffName}）`);
     await loadHandover();
   } catch (error) {
+    console.error(error);
     const message = error instanceof TypeError ? "サーバーにつながりませんでした。" : error.message;
     showFormError(`${message} 書いた内容は残っています。もう一度押してください。`);
   } finally {
@@ -237,9 +281,13 @@ function init() {
   applyFontSize(loadSetting(FONT_SIZE_KEY, "normal"));
   staffInput.value = loadSetting(STAFF_NAME_KEY, "");
   dateInput.value = formatDate(new Date());
+  applyGroupMode(loadSetting(GROUP_MODE_KEY, "resident"));
 
   document.querySelectorAll(".font-size__button").forEach((button) => {
     button.addEventListener("click", () => applyFontSize(button.dataset.size));
+  });
+  groupModeInputs.forEach((input) => {
+    input.addEventListener("change", () => applyGroupMode(input.value));
   });
   staffInput.addEventListener("change", () => saveSetting(STAFF_NAME_KEY, staffInput.value.trim()));
   dateInput.addEventListener("change", () => moveToDate(dateInput.value));
