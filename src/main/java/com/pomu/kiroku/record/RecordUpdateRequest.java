@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.record;
 
 import java.time.LocalTime;
 

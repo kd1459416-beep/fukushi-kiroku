@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.handover;
 
 import java.time.LocalTime;
 import java.util.UUID;

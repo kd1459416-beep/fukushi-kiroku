@@ -1,5 +1,7 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.schedule;
 
+import com.pomu.kiroku.resident.Resident;
+import com.pomu.kiroku.resident.ResidentRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;

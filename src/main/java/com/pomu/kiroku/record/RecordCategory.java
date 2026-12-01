@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.record;
 
 public enum RecordCategory {
     DAYTIME_ACTIVITY("日中活動"),

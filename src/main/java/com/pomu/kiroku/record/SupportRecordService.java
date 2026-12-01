@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.record;
 
 import java.util.List;
 import java.util.UUID;

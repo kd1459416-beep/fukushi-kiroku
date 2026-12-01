@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.handover;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

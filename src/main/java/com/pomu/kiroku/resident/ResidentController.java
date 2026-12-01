@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.resident;
 
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;

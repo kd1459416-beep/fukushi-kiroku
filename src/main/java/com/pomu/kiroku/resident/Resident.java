@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.resident;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

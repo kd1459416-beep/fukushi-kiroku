@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.schedule;
 
 public enum EventType {
     HOSPITAL_VISIT("通院・受診"),

@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.record;
 
 public enum HistoryAction {
     CREATED("作成"),

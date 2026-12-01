@@ -1,5 +1,9 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.handover;
 
+import com.pomu.kiroku.record.SupportRecord;
+import com.pomu.kiroku.record.SupportRecordRepository;
+import com.pomu.kiroku.resident.Resident;
+import com.pomu.kiroku.resident.ResidentRepository;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;

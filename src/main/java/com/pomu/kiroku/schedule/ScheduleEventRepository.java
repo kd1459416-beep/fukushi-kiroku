@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.schedule;
 
 import java.time.LocalDate;
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.pomu.kiroku;
+package com.pomu.kiroku.resident;
 
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
