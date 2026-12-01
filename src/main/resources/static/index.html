@@ -9,7 +9,13 @@
 </head>
 <body>
   <header class="header">
-    <h1 class="header__title">支援記録</h1>
+    <div class="header__left">
+      <h1 class="header__title">支援記録</h1>
+      <nav class="nav" aria-label="画面の切り替え">
+        <a href="/" class="nav__link is-current" aria-current="page">記録</a>
+        <a href="/handover.html" class="nav__link">申し送り</a>
+      </nav>
+    </div>
     <div class="font-size" role="group" aria-label="文字の大きさ">
       <span class="font-size__label">文字の大きさ</span>
       <button type="button" class="font-size__button" data-size="normal">標準</button>
@@ -20,10 +26,6 @@
 
   <main class="main">
     <section class="selector">
-      <label class="selector__item">
-        <span class="selector__label">利用者</span>
-        <select id="resident-select" class="selector__input"></select>
-      </label>
       <div class="selector__item">
         <span class="selector__label">日付</span>
         <div class="date-nav">
@@ -33,6 +35,12 @@
           <button type="button" id="today" class="date-nav__button">今日</button>
         </div>
       </div>
+      <label class="selector__item">
+        <span class="selector__label">表示する利用者</span>
+        <select id="resident-filter" class="selector__input">
+          <option value="">全員</option>
+        </select>
+      </label>
       <label class="selector__item">
         <span class="selector__label">記入者</span>
         <input type="text" id="staff-name" class="selector__input" placeholder="例：山田" autocomplete="off">
@@ -54,6 +62,10 @@
 
   <template id="record-form-template">
     <form class="record-form">
+      <label class="record-form__field record-form__resident">
+        <span class="record-form__label">利用者</span>
+        <select name="residentId" class="record-form__select"></select>
+      </label>
       <label class="record-form__field">
         <span class="record-form__label">時刻</span>
         <input type="time" name="recordTime" class="record-form__time" required>

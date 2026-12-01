@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>申し送り｜支援記録</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header__left">
+      <h1 class="header__title">支援記録</h1>
+      <nav class="nav" aria-label="画面の切り替え">
+        <a href="/" class="nav__link">記録</a>
+        <a href="/handover.html" class="nav__link is-current" aria-current="page">申し送り</a>
+      </nav>
+    </div>
+    <div class="font-size" role="group" aria-label="文字の大きさ">
+      <span class="font-size__label">文字の大きさ</span>
+      <button type="button" class="font-size__button" data-size="normal">標準</button>
+      <button type="button" class="font-size__button" data-size="large">大</button>
+      <button type="button" class="font-size__button" data-size="xlarge">特大</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="selector no-print">
+      <div class="selector__item">
+        <span class="selector__label">日付</span>
+        <div class="date-nav">
+          <button type="button" id="prev-day" class="date-nav__button">◀ 前の日</button>
+          <input type="date" id="handover-date" class="selector__input">
+          <button type="button" id="next-day" class="date-nav__button">次の日 ▶</button>
+          <button type="button" id="today" class="date-nav__button">今日</button>
+        </div>
+      </div>
+      <fieldset class="selector__item segmented">
+        <legend class="selector__label">まとめ方</legend>
+        <div class="segmented__options">
+          <label class="segmented__option">
+            <input type="radio" name="group-mode" value="resident">
+            利用者ごと
+          </label>
+          <label class="segmented__option">
+            <input type="radio" name="group-mode" value="category">
+            種類ごと
+          </label>
+        </div>
+      </fieldset>
+      <label class="selector__item">
+        <span class="selector__label">記入者</span>
+        <input type="text" id="staff-name" class="selector__input" placeholder="例：山田" autocomplete="off">
+      </label>
+      <div class="selector__item selector__item--end">
+        <button type="button" id="print-button" class="print-button">印刷する</button>
+      </div>
+    </section>
+
+    <h2 id="handover-title" class="handover__title"></h2>
+
+    <section class="handover__section">
+      <h3 class="handover__heading">
+        ●重要の記録
+        <span class="handover__hint no-print">（●重要が付いた記録を自動で集めています）</span>
+      </h3>
+      <div id="handover-items"></div>
+    </section>
+
+    <section class="handover__section">
+      <h3 class="handover__heading">その他の申し送り</h3>
+      <ul id="handover-notes" class="handover__list"></ul>
+      <form id="note-form" class="record-form note-form no-print">
+        <label class="record-form__field">
+          <span class="record-form__label">申し送りを追加する</span>
+          <textarea name="content" class="record-form__content" rows="3" placeholder="例：明日の通院は10時出発に変更"></textarea>
+        </label>
+        <p class="record-form__error" role="alert"></p>
+        <div class="record-form__actions">
+          <button type="submit" class="record-form__save">追加する</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="/js/handover.js"></script>
+</body>
+</html>

@@ -15,7 +15,7 @@ const ACTION_LABELS = { CREATED: "作成", UPDATED: "修正", CANCELLED: "取り
 const FONT_SIZE_KEY = "fontSize";
 const STAFF_NAME_KEY = "staffName";
 
-const residentSelect = document.getElementById("resident-select");
+const residentFilter = document.getElementById("resident-filter");
 const dateInput = document.getElementById("record-date");
 const staffInput = document.getElementById("staff-name");
 const board = document.getElementById("record-board");
@@ -25,8 +25,12 @@ const cancelFormTemplate = document.getElementById("cancel-form-template");
 const historyDialog = document.getElementById("history-dialog");
 const historyList = document.getElementById("history-list");
 
-let currentResidentId = "";
+let residents = [];
+const residentsById = new Map();
+let currentRecords = [];
 let currentDate = "";
+let currentFilter = "";
+let currentCategory = null;
 let activeForm = null;
 let isDirty = false;
 let toastTimer = null;
@@ -83,6 +87,24 @@ function formatDateTime(value) {
   return `${date.getMonth() + 1}/${date.getDate()} ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
+// ---- 利用者 ----
+
+function compareRooms(roomA, roomB) {
+  return (roomA ?? "").localeCompare(roomB ?? "", "ja", { numeric: true });
+}
+
+function residentLabel(residentId) {
+  const resident = residentsById.get(residentId);
+  if (resident === undefined) {
+    return "（不明な利用者）";
+  }
+  return `${resident.room ?? ""} ${resident.name}`.trim();
+}
+
+function residentName(residentId) {
+  return residentsById.get(residentId)?.name ?? "不明な利用者";
+}
+
 // ---- 書きかけの確認 ----
 
 function confirmDiscard() {
@@ -102,11 +124,10 @@ function closeActiveForm() {
   isDirty = false;
 }
 
-// ---- 表示する利用者と日付の切り替え ----
+// ---- 日付と絞り込みの切り替え ----
 
-function changeView() {
+function changeDate() {
   if (!confirmDiscard()) {
-    residentSelect.value = currentResidentId;
     dateInput.value = currentDate;
     return;
   }
@@ -127,39 +148,47 @@ function shiftDate(days) {
   moveToDate(formatDate(date));
 }
 
+function changeFilter() {
+  if (!confirmDiscard()) {
+    residentFilter.value = currentFilter;
+    return;
+  }
+  currentFilter = residentFilter.value;
+  activeForm = null;
+  isDirty = false;
+  renderBoard();
+}
+
 // ---- サーバーからデータを取ってくる ----
 
 async function loadResidents() {
   const response = await fetch("/api/residents");
-  const residents = await response.json();
-  residents.sort((a, b) => (a.nameKana ?? "").localeCompare(b.nameKana ?? "", "ja"));
+  residents = await response.json();
+  residents.sort((a, b) =>
+    compareRooms(a.room, b.room) || (a.nameKana ?? "").localeCompare(b.nameKana ?? "", "ja"));
 
-  residentSelect.innerHTML = "";
+  residentsById.clear();
   for (const resident of residents) {
-    const option = document.createElement("option");
-    option.value = resident.id;
-    option.textContent = `${resident.room ?? ""} ${resident.name}`;
-    residentSelect.append(option);
+    residentsById.set(resident.id, resident);
+    residentFilter.append(new Option(residentLabel(resident.id), resident.id));
   }
 }
 
 async function loadRecords() {
-  if (!residentSelect.value || !dateInput.value) {
+  if (!dateInput.value) {
     return;
   }
-  currentResidentId = residentSelect.value;
   currentDate = dateInput.value;
   activeForm = null;
   isDirty = false;
 
   try {
-    const url = `/api/residents/${currentResidentId}/records?date=${currentDate}`;
-    const response = await fetch(url);
+    const response = await fetch(`/api/records?date=${currentDate}`);
     if (!response.ok) {
       throw new Error();
     }
-    const records = await response.json();
-    renderBoard(records);
+    currentRecords = await response.json();
+    renderBoard();
   } catch (error) {
     board.textContent = "記録を読み込めませんでした。時間をおいてもう一度開いてください。";
   }
@@ -192,36 +221,105 @@ function createButton(className, text, onClick) {
 
 // ---- 画面に並べる ----
 
-function renderBoard(records) {
+function visibleRecords() {
+  const records = currentFilter === ""
+    ? [...currentRecords]
+    : currentRecords.filter((record) => record.residentId === currentFilter);
+  records.sort((a, b) =>
+    a.recordTime.localeCompare(b.recordTime) ||
+    compareRooms(residentsById.get(a.residentId)?.room, residentsById.get(b.residentId)?.room));
+  return records;
+}
+function renderBoard() {
   board.innerHTML = "";
-  for (const category of CATEGORIES) {
-    const section = document.createElement("section");
-    section.className = "category";
+  const records = visibleRecords();
 
-    const header = document.createElement("div");
-    header.className = "category__header";
-
-    const title = document.createElement("h2");
-    title.className = "category__title";
-    title.textContent = category.label;
-
-    const addButton = createButton("category__add", "＋ 記録を書く", () => {
-      openCreateForm(category, header, addButton);
-    });
-
-    header.append(title, addButton);
-    section.append(header);
-
-    const items = records.filter((record) => record.category === category.key);
-    if (items.length === 0) {
-      section.append(createParagraph("category__empty", "記録なし"));
-    }
-    for (const record of items) {
-      section.append(renderRecord(record));
-    }
-
-    board.append(section);
+  if (currentCategory === null) {
+    renderCategoryMenu(records);
+    return;
   }
+  const category = CATEGORIES.find((item) => item.key === currentCategory);
+  const items = records.filter((record) => record.category === category.key);
+  renderCategoryDetail(category, items);
+}
+
+function openCategory(categoryKey) {
+  if (!confirmDiscard()) {
+    return;
+  }
+  currentCategory = categoryKey;
+  activeForm = null;
+  isDirty = false;
+  renderBoard();
+  window.scrollTo({ top: 0 });
+}
+
+function renderCategoryMenu(records) {
+  const lead = createParagraph("category-menu__lead", "記録の種類を選んでください");
+
+  const grid = document.createElement("div");
+  grid.className = "category-menu";
+
+  for (const category of CATEGORIES) {
+    const items = records.filter((record) => record.category === category.key && !record.cancelled);
+    const importantCount = items.filter((record) => record.important).length;
+
+    const tile = createButton("category-tile", "", () => openCategory(category.key));
+    tile.append(
+      createSpan("category-tile__label", category.label),
+      createSpan("category-tile__count", items.length === 0 ? "記録なし" : `${items.length}件`),
+    );
+    if (importantCount > 0) {
+      tile.append(createSpan("category-tile__important", `●重要 ${importantCount}`));
+    }
+    grid.append(tile);
+  }
+
+  board.append(lead, grid);
+}
+
+function renderCategoryDetail(category, items) {
+  const nav = document.createElement("div");
+  nav.className = "category-nav";
+  nav.append(createButton("category-nav__back", "← 種類の一覧に戻る", () => openCategory(null)));
+
+  const switcher = document.createElement("div");
+  switcher.className = "category-nav__switcher";
+  for (const other of CATEGORIES) {
+    const chip = createButton("category-nav__chip", other.label, () => openCategory(other.key));
+    if (other.key === category.key) {
+      chip.classList.add("is-current");
+      chip.setAttribute("aria-current", "true");
+    }
+    switcher.append(chip);
+  }
+  nav.append(switcher);
+
+  const section = document.createElement("section");
+  section.className = "category";
+
+  const header = document.createElement("div");
+  header.className = "category__header";
+
+  const title = document.createElement("h2");
+  title.className = "category__title";
+  title.textContent = category.label;
+
+  const addButton = createButton("category__add", "＋ 記録を書く", () => {
+    openCreateForm(category, header, addButton);
+  });
+
+  header.append(title, addButton);
+  section.append(header);
+
+  if (items.length === 0) {
+    section.append(createParagraph("category__empty", "記録なし"));
+  }
+  for (const record of items) {
+    section.append(renderRecord(record));
+  }
+
+  board.append(nav, section);
 }
 
 function renderRecord(record) {
@@ -233,7 +331,10 @@ function renderRecord(record) {
 
   const head = document.createElement("div");
   head.className = "record__head";
-  head.append(createSpan("record__time", record.recordTime.slice(0, 5)));
+  head.append(
+    createSpan("record__time", record.recordTime.slice(0, 5)),
+    createSpan("record__resident", residentLabel(record.residentId)),
+  );
   if (record.important) {
     head.append(createSpan("record__important", "●重要"));
   }
@@ -316,6 +417,14 @@ function openCreateForm(category, header, addButton) {
   closeActiveForm();
 
   const form = cloneTemplate(recordFormTemplate);
+
+  const residentSelect = form.elements.residentId;
+  residentSelect.append(new Option("選んでください", ""));
+  for (const resident of residents) {
+    residentSelect.append(new Option(residentLabel(resident.id), resident.id));
+  }
+  residentSelect.value = currentFilter;
+
   form.elements.recordTime.value = currentTime();
   form.addEventListener("input", () => {
     isDirty = form.elements.content.value.trim() !== "";
@@ -327,7 +436,11 @@ function openCreateForm(category, header, addButton) {
   });
 
   mountForm(form, header, addButton);
-  form.elements.content.focus();
+  if (currentFilter === "") {
+    residentSelect.focus();
+  } else {
+    form.elements.content.focus();
+  }
 }
 
 function openEditForm(record, article) {
@@ -337,11 +450,12 @@ function openEditForm(record, article) {
   closeActiveForm();
 
   const form = cloneTemplate(recordFormTemplate);
+  form.querySelector(".record-form__resident").hidden = true;
   form.elements.recordTime.value = record.recordTime.slice(0, 5);
   form.elements.content.value = record.content;
   form.elements.important.checked = record.important;
   form.querySelector(".record-form__reason").hidden = false;
-  form.querySelector(".record-form__save").textContent = "修正を保存する";
+  form.querySelector(".record-form__save").textContent = `${residentName(record.residentId)}さんの記録を修正する`;
 
   form.addEventListener("input", () => {
     isDirty = true;
@@ -376,6 +490,12 @@ function openCancelForm(record, article, actions) {
 // ---- 書く・直す・取り消す：サーバーに送る ----
 
 async function createRecord(form, category) {
+  const residentId = form.elements.residentId.value;
+  if (residentId === "") {
+    showFormError(form, "利用者を選んでください。");
+    form.elements.residentId.focus();
+    return;
+  }
   const staffName = readStaffName(form);
   if (staffName === null) {
     return;
@@ -390,7 +510,7 @@ async function createRecord(form, category) {
     method: "POST",
     body: {
       id: crypto.randomUUID(),
-      residentId: currentResidentId,
+      residentId: residentId,
       recordDate: currentDate,
       recordTime: form.elements.recordTime.value,
       category: category.key,
@@ -398,7 +518,7 @@ async function createRecord(form, category) {
       important: form.elements.important.checked,
       createdBy: staffName,
     },
-  }, `保存しました（${currentTime()} ${staffName}）`);
+  }, `${residentName(residentId)}さんの記録を保存しました（${currentTime()} ${staffName}）`);
 }
 
 async function updateRecord(form, record) {
@@ -423,7 +543,7 @@ async function updateRecord(form, record) {
       updatedBy: staffName,
       reason: form.elements.reason.value || null,
     },
-  }, `修正しました（${currentTime()} ${staffName}）`);
+  }, `${residentName(record.residentId)}さんの記録を修正しました（${currentTime()} ${staffName}）`);
 }
 
 async function cancelRecord(form, record) {
@@ -445,7 +565,7 @@ async function cancelRecord(form, record) {
       cancelledBy: staffName,
       reason: reason,
     },
-  }, `取り消しました（${currentTime()} ${staffName}）`);
+  }, `${residentName(record.residentId)}さんの記録を取り消しました（${currentTime()} ${staffName}）`);
 }
 
 async function sendForm(form, request, successMessage) {
@@ -598,8 +718,8 @@ async function init() {
     button.addEventListener("click", () => applyFontSize(button.dataset.size));
   });
   staffInput.addEventListener("change", () => saveSetting(STAFF_NAME_KEY, staffInput.value.trim()));
-  residentSelect.addEventListener("change", changeView);
-  dateInput.addEventListener("change", changeView);
+  residentFilter.addEventListener("change", changeFilter);
+  dateInput.addEventListener("change", changeDate);
   document.getElementById("prev-day").addEventListener("click", () => shiftDate(-1));
   document.getElementById("next-day").addEventListener("click", () => shiftDate(1));
   document.getElementById("today").addEventListener("click", () => moveToDate(formatDate(new Date())));

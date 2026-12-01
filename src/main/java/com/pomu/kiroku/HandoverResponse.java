@@ -1,0 +1,10 @@
+package com.pomu.kiroku;
+
+import java.time.LocalDate;
+import java.util.List;
+
+public record HandoverResponse(
+        LocalDate date,
+        List<HandoverItem> items,
+        List<HandoverNote> notes) {
+}

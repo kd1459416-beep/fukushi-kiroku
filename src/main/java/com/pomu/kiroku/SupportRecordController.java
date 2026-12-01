@@ -34,6 +34,11 @@ public class SupportRecordController {
         return repository.findByResidentIdAndRecordDateOrderByRecordTimeAsc(residentId, date);
     }
 
+    @GetMapping ("/api/records")
+    public List<SupportRecord> listAllByDate(@RequestParam LocalDate date) {
+        return repository.findByRecordDateOrderByRecordTimeAsc(date);
+    }
+
     @PostMapping("/api/records")
     public SupportRecord create(@RequestBody SupportRecord record) {
         return service.create(record);
