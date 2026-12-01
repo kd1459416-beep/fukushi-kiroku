@@ -10,6 +10,8 @@ const CATEGORIES = [
   { key: "OTHER", label: "その他" },
 ];
 
+const ACTION_LABELS = { CREATED: "作成", UPDATED: "修正", CANCELLED: "取り消し" };
+
 const FONT_SIZE_KEY = "fontSize";
 const STAFF_NAME_KEY = "staffName";
 
@@ -18,7 +20,10 @@ const dateInput = document.getElementById("record-date");
 const staffInput = document.getElementById("staff-name");
 const board = document.getElementById("record-board");
 const toast = document.getElementById("toast");
-const formTemplate = document.getElementById("record-form-template");
+const recordFormTemplate = document.getElementById("record-form-template");
+const cancelFormTemplate = document.getElementById("cancel-form-template");
+const historyDialog = document.getElementById("history-dialog");
+const historyList = document.getElementById("history-list");
 
 let currentResidentId = "";
 let currentDate = "";
@@ -60,18 +65,22 @@ function applyFontSize(size) {
 
 // ---- 日付と時刻 ----
 
+function twoDigits(number) {
+  return String(number).padStart(2, "0");
+}
+
 function formatDate(date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
 }
 
 function currentTime() {
   const now = new Date();
-  const hours = String(now.getHours()).padStart(2, "0");
-  const minutes = String(now.getMinutes()).padStart(2, "0");
-  return `${hours}:${minutes}`;
+  return `${twoDigits(now.getHours())}:${twoDigits(now.getMinutes())}`;
+}
+
+function formatDateTime(value) {
+  const date = new Date(value.slice(0, 19));
+  return `${date.getMonth() + 1}/${date.getDate()} ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
 }
 
 // ---- 書きかけの確認 ----
@@ -88,7 +97,7 @@ function closeActiveForm() {
     return;
   }
   activeForm.form.remove();
-  activeForm.addButton.hidden = false;
+  activeForm.hideTarget.hidden = false;
   activeForm = null;
   isDirty = false;
 }
@@ -156,6 +165,31 @@ async function loadRecords() {
   }
 }
 
+// ---- 部品を作る小さな道具 ----
+
+function createSpan(className, text) {
+  const span = document.createElement("span");
+  span.className = className;
+  span.textContent = text;
+  return span;
+}
+
+function createParagraph(className, text) {
+  const paragraph = document.createElement("p");
+  paragraph.className = className;
+  paragraph.textContent = text;
+  return paragraph;
+}
+
+function createButton(className, text, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = text;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
 // ---- 画面に並べる ----
 
 function renderBoard(records) {
@@ -171,21 +205,16 @@ function renderBoard(records) {
     title.className = "category__title";
     title.textContent = category.label;
 
-    const addButton = document.createElement("button");
-    addButton.type = "button";
-    addButton.className = "category__add";
-    addButton.textContent = "＋ 記録を書く";
-    addButton.addEventListener("click", () => openForm(category, header, addButton));
+    const addButton = createButton("category__add", "＋ 記録を書く", () => {
+      openCreateForm(category, header, addButton);
+    });
 
     header.append(title, addButton);
     section.append(header);
 
     const items = records.filter((record) => record.category === category.key);
     if (items.length === 0) {
-      const empty = document.createElement("p");
-      empty.className = "category__empty";
-      empty.textContent = "記録なし";
-      section.append(empty);
+      section.append(createParagraph("category__empty", "記録なし"));
     }
     for (const record of items) {
       section.append(renderRecord(record));
@@ -212,112 +241,344 @@ function renderRecord(record) {
   if (record.cancelled) {
     head.append(createSpan("record__badge", `取り消し済み（${record.cancelReason ?? "理由なし"}）`));
   } else if (record.updatedBy) {
-    head.append(createSpan("record__badge", `修正あり（${record.updatedBy}）`));
+    head.append(createButton("record__badge record__badge--button", `修正あり（${record.updatedBy}）`, () => {
+      openHistory(record);
+    }));
   }
 
-  const content = document.createElement("p");
-  content.className = "record__content";
-  content.textContent = record.content;
+  const content = createParagraph("record__content", record.content);
 
-  article.append(head, content);
+  const actions = document.createElement("div");
+  actions.className = "record__actions";
+  if (!record.cancelled) {
+    actions.append(
+      createButton("record__action", "直す", () => openEditForm(record, article)),
+      createButton("record__action record__action--danger", "取り消す", () => openCancelForm(record, article, actions)),
+    );
+  }
+  actions.append(createButton("record__action", "履歴", () => openHistory(record)));
+
+  article.append(head, content, actions);
   return article;
 }
 
-function createSpan(className, text) {
-  const span = document.createElement("span");
-  span.className = className;
-  span.textContent = text;
-  return span;
+// ---- 入力欄の共通の動き ----
+
+function cloneTemplate(template) {
+  return template.content.firstElementChild.cloneNode(true);
 }
 
-// ---- 書く ----
+function mountForm(form, anchor, hideTarget) {
+  hideTarget.hidden = true;
+  anchor.after(form);
+  activeForm = { form, hideTarget };
+}
 
-function openForm(category, header, addButton) {
-  if (!confirmDiscard()) {
-    return;
-  }
-  closeActiveForm();
-
-  const form = formTemplate.content.firstElementChild.cloneNode(true);
-  form.elements.recordTime.value = currentTime();
-
-  form.addEventListener("input", () => {
-    isDirty = form.elements.content.value.trim() !== "";
-  });
+function setupCancelButton(form) {
   form.querySelector(".record-form__cancel").addEventListener("click", () => {
     if (!confirmDiscard()) {
       return;
     }
     closeActiveForm();
   });
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    saveRecord(form, category);
-  });
-
-  addButton.hidden = true;
-  header.after(form);
-  activeForm = { form, addButton };
-  form.elements.content.focus();
 }
 
 function showFormError(form, message) {
   form.querySelector(".record-form__error").textContent = message;
 }
 
-async function saveRecord(form, category) {
+function readStaffName(form) {
   const staffName = staffInput.value.trim();
-  const content = form.elements.content.value.trim();
-
   if (staffName === "") {
     showFormError(form, "上の「記入者」に名前を入れてください。");
     staffInput.focus();
-    return;
+    return null;
   }
+  return staffName;
+}
+
+function readContent(form) {
+  const content = form.elements.content.value.trim();
   if (content === "") {
     showFormError(form, "内容を入れてください。");
     form.elements.content.focus();
+    return null;
+  }
+  return content;
+}
+
+// ---- 書く・直す・取り消す：入力欄を開く ----
+
+function openCreateForm(category, header, addButton) {
+  if (!confirmDiscard()) {
+    return;
+  }
+  closeActiveForm();
+
+  const form = cloneTemplate(recordFormTemplate);
+  form.elements.recordTime.value = currentTime();
+  form.addEventListener("input", () => {
+    isDirty = form.elements.content.value.trim() !== "";
+  });
+  setupCancelButton(form);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    createRecord(form, category);
+  });
+
+  mountForm(form, header, addButton);
+  form.elements.content.focus();
+}
+
+function openEditForm(record, article) {
+  if (!confirmDiscard()) {
+    return;
+  }
+  closeActiveForm();
+
+  const form = cloneTemplate(recordFormTemplate);
+  form.elements.recordTime.value = record.recordTime.slice(0, 5);
+  form.elements.content.value = record.content;
+  form.elements.important.checked = record.important;
+  form.querySelector(".record-form__reason").hidden = false;
+  form.querySelector(".record-form__save").textContent = "修正を保存する";
+
+  form.addEventListener("input", () => {
+    isDirty = true;
+  });
+  setupCancelButton(form);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    updateRecord(form, record);
+  });
+
+  mountForm(form, article, article);
+  form.elements.content.focus();
+}
+
+function openCancelForm(record, article, actions) {
+  if (!confirmDiscard()) {
+    return;
+  }
+  closeActiveForm();
+
+  const form = cloneTemplate(cancelFormTemplate);
+  setupCancelButton(form);
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    cancelRecord(form, record);
+  });
+
+  mountForm(form, article, actions);
+  form.elements.reason.focus();
+}
+
+// ---- 書く・直す・取り消す：サーバーに送る ----
+
+async function createRecord(form, category) {
+  const staffName = readStaffName(form);
+  if (staffName === null) {
+    return;
+  }
+  const content = readContent(form);
+  if (content === null) {
     return;
   }
 
+  await sendForm(form, {
+    url: "/api/records",
+    method: "POST",
+    body: {
+      id: crypto.randomUUID(),
+      residentId: currentResidentId,
+      recordDate: currentDate,
+      recordTime: form.elements.recordTime.value,
+      category: category.key,
+      content: content,
+      important: form.elements.important.checked,
+      createdBy: staffName,
+    },
+  }, `保存しました（${currentTime()} ${staffName}）`);
+}
+
+async function updateRecord(form, record) {
+  const staffName = readStaffName(form);
+  if (staffName === null) {
+    return;
+  }
+  const content = readContent(form);
+  if (content === null) {
+    return;
+  }
+
+  await sendForm(form, {
+    url: `/api/records/${record.id}`,
+    method: "PUT",
+    body: {
+      version: record.version,
+      recordTime: form.elements.recordTime.value,
+      category: record.category,
+      content: content,
+      important: form.elements.important.checked,
+      updatedBy: staffName,
+      reason: form.elements.reason.value || null,
+    },
+  }, `修正しました（${currentTime()} ${staffName}）`);
+}
+
+async function cancelRecord(form, record) {
+  const staffName = readStaffName(form);
+  if (staffName === null) {
+    return;
+  }
+  const reason = form.elements.reason.value;
+  if (reason === "") {
+    showFormError(form, "取り消す理由を選んでください。");
+    return;
+  }
+
+  await sendForm(form, {
+    url: `/api/records/${record.id}/cancel`,
+    method: "POST",
+    body: {
+      version: record.version,
+      cancelledBy: staffName,
+      reason: reason,
+    },
+  }, `取り消しました（${currentTime()} ${staffName}）`);
+}
+
+async function sendForm(form, request, successMessage) {
   const saveButton = form.querySelector(".record-form__save");
+  const originalLabel = saveButton.textContent;
   saveButton.disabled = true;
-  saveButton.textContent = "保存しています…";
+  saveButton.textContent = "送っています…";
   showFormError(form, "");
 
-  const body = {
-    id: crypto.randomUUID(),
-    residentId: currentResidentId,
-    recordDate: currentDate,
-    recordTime: form.elements.recordTime.value,
-    category: category.key,
-    content: content,
-    important: form.elements.important.checked,
-    createdBy: staffName,
-  };
-
   try {
-    const response = await fetch("/api/records", {
-      method: "POST",
+    const response = await fetch(request.url, {
+      method: request.method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(request.body),
     });
     if (!response.ok) {
       const data = await response.json().catch(() => ({}));
-      throw new Error(data.message ?? "保存できませんでした。");
+      const error = new Error(data.message ?? "保存できませんでした。");
+      error.status = response.status;
+      throw error;
     }
     isDirty = false;
-    showToast(`保存しました（${currentTime()} ${staffName}）`);
+    showToast(successMessage);
     await loadRecords();
   } catch (error) {
     const message = error instanceof TypeError ? "サーバーにつながりませんでした。" : error.message;
-    showFormError(form, `${message} 書いた内容は残っています。もう一度「保存する」を押してください。`);
+    if (error.status === 409) {
+      showConflict(form, message);
+    } else {
+      showFormError(form, `${message} 書いた内容は残っています。もう一度押してください。`);
+    }
     saveButton.disabled = false;
-    saveButton.textContent = "保存する";
+    saveButton.textContent = originalLabel;
   }
 }
 
-// ---- 「保存しました」のお知らせ ----
+function showConflict(form, message) {
+  const errorArea = form.querySelector(".record-form__error");
+  errorArea.textContent = `${message} 書いた内容が必要なら、コピーしてから下のボタンを押してください。`;
+  errorArea.append(document.createElement("br"));
+  errorArea.append(createButton("record-form__retry", "最新の内容を表示する", () => {
+    isDirty = false;
+    loadRecords();
+  }));
+}
+
+// ---- 履歴 ----
+
+async function openHistory(record) {
+  historyList.innerHTML = "";
+  historyList.append(createParagraph("history__note", "読み込んでいます…"));
+  historyDialog.showModal();
+
+  try {
+    const response = await fetch(`/api/records/${record.id}/history`);
+    if (!response.ok) {
+      throw new Error();
+    }
+    renderHistory(await response.json());
+  } catch (error) {
+    historyList.innerHTML = "";
+    historyList.append(createParagraph("history__note", "履歴を読み込めませんでした。"));
+  }
+}
+
+function renderHistory(entries) {
+  historyList.innerHTML = "";
+  if (entries.length === 0) {
+    historyList.append(createParagraph("history__note", "履歴はまだありません。"));
+    return;
+  }
+  entries.forEach((entry, index) => {
+    const previous = index > 0 ? entries[index - 1] : null;
+    historyList.append(renderHistoryEntry(entry, previous));
+  });
+}
+
+function renderHistoryEntry(entry, previous) {
+  const item = document.createElement("li");
+  item.className = `history__item history__item--${entry.action.toLowerCase()}`;
+
+  const head = document.createElement("div");
+  head.className = "history__head";
+  head.append(
+    createSpan("history__action", ACTION_LABELS[entry.action] ?? entry.action),
+    createSpan("history__meta", `${formatDateTime(entry.changedAt)}　${entry.changedBy}　${entry.versionNumber}版`),
+  );
+  item.append(head);
+
+  if (entry.reason) {
+    item.append(createParagraph("history__reason", `理由：${entry.reason}`));
+  }
+
+  if (entry.action === "UPDATED" && previous !== null) {
+    item.append(...renderChanges(previous, entry));
+  } else {
+    item.append(createParagraph("history__content", entry.content));
+    if (entry.action === "UPDATED") {
+      item.append(createParagraph("history__note", "修正前の内容は、履歴の仕組みを作る前の記録なので表示できません。"));
+    }
+  }
+  return item;
+}
+
+function renderChanges(before, after) {
+  const changes = [];
+  if (before.recordTime !== after.recordTime) {
+    changes.push(createChange("時刻", before.recordTime.slice(0, 5), after.recordTime.slice(0, 5)));
+  }
+  if (before.important !== after.important) {
+    changes.push(createChange("●重要", before.important ? "あり" : "なし", after.important ? "あり" : "なし"));
+  }
+  if (before.content !== after.content) {
+    changes.push(createChange("内容", before.content, after.content));
+  }
+  if (changes.length === 0) {
+    changes.push(createParagraph("history__note", "内容の変更はありません。"));
+  }
+  return changes;
+}
+
+function createChange(label, beforeText, afterText) {
+  const paragraph = document.createElement("p");
+  paragraph.className = "history__change";
+  const removed = document.createElement("del");
+  removed.textContent = beforeText;
+  const added = document.createElement("ins");
+  added.textContent = afterText;
+  paragraph.append(`${label}：`, removed, " → ", added);
+  return paragraph;
+}
+
+// ---- お知らせ ----
 
 function showToast(message) {
   toast.textContent = message;
@@ -342,6 +603,7 @@ async function init() {
   document.getElementById("prev-day").addEventListener("click", () => shiftDate(-1));
   document.getElementById("next-day").addEventListener("click", () => shiftDate(1));
   document.getElementById("today").addEventListener("click", () => moveToDate(formatDate(new Date())));
+  document.getElementById("history-close").addEventListener("click", () => historyDialog.close());
 
   window.addEventListener("beforeunload", (event) => {
     if (isDirty) {

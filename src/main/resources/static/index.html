@@ -44,6 +44,14 @@
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+  <dialog id="history-dialog" class="history" aria-labelledby="history-title">
+    <div class="history__header">
+      <h2 id="history-title" class="history__title">変更の履歴</h2>
+      <button type="button" id="history-close" class="history__close">閉じる</button>
+    </div>
+    <ol id="history-list" class="history__list"></ol>
+  </dialog>
+
   <template id="record-form-template">
     <form class="record-form">
       <label class="record-form__field">
@@ -58,9 +66,41 @@
         <input type="checkbox" name="important">
         ●重要（申し送りに載せる）
       </label>
+      <label class="record-form__field record-form__reason" hidden>
+        <span class="record-form__label">修正の理由</span>
+        <select name="reason" class="record-form__select">
+          <option value="">選ばない</option>
+          <option>聞き取り間違い</option>
+          <option>書き間違い</option>
+          <option>時刻の間違い</option>
+          <option>別の利用者と混同</option>
+          <option>その他</option>
+        </select>
+      </label>
       <p class="record-form__error" role="alert"></p>
       <div class="record-form__actions">
         <button type="submit" class="record-form__save">保存する</button>
+        <button type="button" class="record-form__cancel">やめる</button>
+      </div>
+    </form>
+  </template>
+
+  <template id="cancel-form-template">
+    <form class="record-form record-form--cancel">
+      <p class="record-form__lead">この記録を取り消します。記録は消えずに「取り消し済み」として残ります。</p>
+      <label class="record-form__field">
+        <span class="record-form__label">取り消す理由</span>
+        <select name="reason" class="record-form__select" required>
+          <option value="">選んでください</option>
+          <option>別の利用者の記録と間違えた</option>
+          <option>同じ記録を2回入力した</option>
+          <option>日付を間違えた</option>
+          <option>その他</option>
+        </select>
+      </label>
+      <p class="record-form__error" role="alert"></p>
+      <div class="record-form__actions">
+        <button type="submit" class="record-form__save record-form__save--danger">取り消す</button>
         <button type="button" class="record-form__cancel">やめる</button>
       </div>
     </form>
