@@ -285,7 +285,44 @@ function renderDay(events) {
       item.append(createElement("p", "day-event__note", event.note));
     }
 
+        const actions = createElement("div", "record__actions");
+    const cancelButton = createElement("button", "record__action record__action--danger", "取り消す");
+    cancelButton.type = "button";
+    cancelButton.addEventListener("click", () => cancelEvent(event));
+    actions.append(cancelButton);
+    item.append(actions);
+
     dayEvents.append(item);
+  }
+}
+async function cancelEvent(event) {
+  const staffName = staffInput.value.trim();
+  if (staffName === "") {
+    showToast("上の「記入者」に名前を入れてから押してください。");
+    staffInput.focus();
+    return;
+  }
+  const ok = window.confirm(`「${event.title}」を取り消しますか？\n取り消した予定は、カレンダーと今日の予定に表示されなくなります。`);
+  if (!ok) {
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/schedule/${event.id}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cancelledBy: staffName }),
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.message ?? "予定を取り消せませんでした。");
+    }
+    showToast(`「${event.title}」を取り消しました（${staffName}）`);
+    await showMonth(viewYear, viewMonth);
+    await loadDay();
+  } catch (error) {
+    console.error(error);
+    showToast(error instanceof TypeError ? "サーバーにつながりませんでした。" : error.message);
   }
 }
 

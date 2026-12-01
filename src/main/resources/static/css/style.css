@@ -694,3 +694,47 @@ button { cursor: pointer; }
   .day-panel { position: static; }
   .calendar__day { min-height: 4.5rem; }
 }
+
+/* =========================================================
+   記録の画面：今日の予定
+   ========================================================= */
+.today-schedule {
+  margin-top: 1rem;
+  padding: 0.75rem 1.5rem 1rem;
+  background: var(--color-surface);
+  border-left: 6px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+.today-schedule__header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+.today-schedule__title { margin: 0; font-size: 1.15rem; color: var(--color-accent); }
+.today-schedule__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  border-radius: 8px;
+  color: var(--color-accent);
+  font-weight: 700;
+  text-decoration: none;
+}
+.today-schedule__link:hover { background: var(--color-accent-light); text-decoration: underline; }
+.today-schedule__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.today-schedule__item { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+.today-schedule__time { min-width: 3.5rem; font-weight: 700; }
+.today-schedule__name { font-weight: 700; }
+.today-schedule__resident { font-size: 0.9rem; color: var(--color-sub); }
+.today-schedule__empty { color: var(--color-sub); }

@@ -36,6 +36,12 @@ public class ScheduleEvent {
     private String createdBy;
     private LocalDateTime createdAt;
 
+    @Column(columnDefinition = "boolean not null default false")
+    private boolean cancelled;
+
+    private String cancelledBy;
+    private LocalDateTime cancelledAt;
+
     protected ScheduleEvent() {
     }
 
@@ -56,6 +62,12 @@ public class ScheduleEvent {
         createdAt = LocalDateTime.now();
     }
 
+    public void cancel(String cancelledBy) {
+        this.cancelled = true;
+        this.cancelledBy = cancelledBy;
+        this.cancelledAt = LocalDateTime.now();
+    }
+
     public UUID getId() { return id; }
     public LocalDate getStartDate() { return startDate; }
     public LocalDate getEndDate() { return endDate; }
@@ -66,4 +78,7 @@ public class ScheduleEvent {
     public String getNote() { return note; }
     public String getCreatedBy() { return createdBy; }
     public LocalDateTime getCreatedAt() { return createdAt; }
+    public boolean isCancelled() { return cancelled; }
+    public String getCancelledBy() { return cancelledBy; }
+    public LocalDateTime getCancelledAt() { return cancelledAt; }
 }

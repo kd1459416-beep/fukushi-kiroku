@@ -179,6 +179,7 @@ async function loadRecords() {
     return;
   }
   currentDate = dateInput.value;
+  loadDaySchedule(currentDate);
   activeForm = null;
   isDirty = false;
 

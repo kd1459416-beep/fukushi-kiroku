@@ -11,7 +11,8 @@ public interface ScheduleEventRepository extends JpaRepository<ScheduleEvent, UU
 
     @Query("""
             select e from ScheduleEvent e
-            where e.startDate <= :rangeEnd
+            where e.cancelled = false
+              and e.startDate <= :rangeEnd
               and coalesce(e.endDate, e.startDate) >= :rangeStart
             """)
     List<ScheduleEvent> findOverlapping(@Param("rangeStart") LocalDate rangeStart,
