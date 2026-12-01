@@ -83,9 +83,13 @@
       </form>
     </section>
   </main>
-
+  <div id="marker-bar" class="marker-bar no-print" hidden>
+    <span class="marker-bar__label">選んだ文字</span>
+    <span id="marker-preview" class="marker-bar__preview"></span>
+    <button type="button" id="marker-add" class="confirm-button">マーカーを引く</button>
+    <button type="button" id="marker-cancel" class="record-form__cancel">やめる</button>
+  </div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <script src="/js/handover.js"></script>
-</body>
+  <script type="module" src="/js/handover.js"></script></body>
 </html>

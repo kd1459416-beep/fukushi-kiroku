@@ -6,5 +6,6 @@ import java.util.List;
 public record HandoverResponse(
         LocalDate date,
         List<HandoverItem> items,
-        List<HandoverNote> notes) {
+        List<HandoverNote> notes,
+        List<HandoverHighlight> highlights) {
 }

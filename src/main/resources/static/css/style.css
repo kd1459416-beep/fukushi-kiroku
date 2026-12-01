@@ -738,3 +738,44 @@ button { cursor: pointer; }
 .today-schedule__name { font-weight: 700; }
 .today-schedule__resident { font-size: 0.9rem; color: var(--color-sub); }
 .today-schedule__empty { color: var(--color-sub); }
+/* =========================================================
+   申し送り：マーカー
+   ========================================================= */
+.marker {
+  padding: 0 0.1em;
+  background: linear-gradient(transparent 35%, #fff176 35%);
+  color: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.marker:hover { background: #fff176; }
+
+.marker-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 1.5rem;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100% - 2rem);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-3);
+  transform: translateX(-50%);
+  animation: appear 0.18s ease-out;
+}
+.marker-bar__label { font-size: 0.85rem; font-weight: 700; color: var(--color-sub); }
+.marker-bar__preview { max-width: 20rem; font-weight: 700; }
+
+@media print {
+  .marker {
+    background: #fff176;
+    text-decoration: underline;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

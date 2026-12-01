@@ -1,7 +1,22 @@
-const FONT_SIZE_KEY = "fontSize";
-const STAFF_NAME_KEY = "staffName";
+import {
+  createElement,
+  compareRooms,
+  errorMessage,
+  formatDate,
+  formatJapaneseDate,
+  formatTime,
+  loadSetting,
+  parseDate,
+  readErrorMessage,
+  saveSetting,
+  setupFontSize,
+  setupStaffInput,
+  showToast,
+  todayString,
+} from "./common.js";
+
 const GROUP_MODE_KEY = "handoverGroupMode";
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+const MAX_MARKER_LENGTH = 200;
 const CATEGORY_ORDER = [
   "日中活動", "食事", "入浴", "排泄", "体調・バイタル",
   "服薬", "夜間の様子", "家族・外部との連絡", "その他",
@@ -13,63 +28,15 @@ const title = document.getElementById("handover-title");
 const itemsArea = document.getElementById("handover-items");
 const notesList = document.getElementById("handover-notes");
 const noteForm = document.getElementById("note-form");
-const toast = document.getElementById("toast");
 const groupModeInputs = document.querySelectorAll('input[name="group-mode"]');
+const markerBar = document.getElementById("marker-bar");
+const markerPreview = document.getElementById("marker-preview");
 
 let currentDate = "";
 let currentItems = [];
+let currentHighlights = [];
 let groupMode = "resident";
-let toastTimer = null;
-
-// ---- ブラウザに覚えさせる ----
-
-function saveSetting(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    // 保存できない環境では、今の画面だけに反映する
-  }
-}
-
-function loadSetting(key, fallback) {
-  try {
-    return localStorage.getItem(key) ?? fallback;
-  } catch (error) {
-    return fallback;
-  }
-}
-
-function applyFontSize(size) {
-  const html = document.documentElement;
-  html.classList.remove("size-large", "size-xlarge");
-  if (size !== "normal") {
-    html.classList.add("size-" + size);
-  }
-  document.querySelectorAll(".font-size__button").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.size === size);
-  });
-  saveSetting(FONT_SIZE_KEY, size);
-}
-
-// ---- 日付と時刻 ----
-
-function twoDigits(number) {
-  return String(number).padStart(2, "0");
-}
-
-function formatDate(date) {
-  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
-}
-
-function formatJapaneseDate(dateString) {
-  const date = new Date(dateString + "T00:00:00");
-  return `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日（${WEEKDAYS[date.getDay()]}）`;
-}
-
-function formatTime(dateTimeString) {
-  const date = new Date(dateTimeString.slice(0, 19));
-  return `${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
-}
+let pendingMarker = null;
 
 // ---- 日付の切り替え ----
 
@@ -88,7 +55,7 @@ function moveToDate(dateString) {
 }
 
 function shiftDate(days) {
-  const date = new Date(currentDate + "T00:00:00");
+  const date = parseDate(currentDate);
   date.setDate(date.getDate() + days);
   moveToDate(formatDate(date));
 }
@@ -108,7 +75,8 @@ function applyGroupMode(mode) {
 
 async function loadHandover() {
   currentDate = dateInput.value;
-  title.textContent = `${formatJapaneseDate(currentDate)}の申し送り`;
+  title.textContent = `${formatJapaneseDate(currentDate, { withYear: true })}の申し送り`;
+  hideMarkerBar();
 
   try {
     const response = await fetch(`/api/handover?date=${currentDate}`);
@@ -117,33 +85,79 @@ async function loadHandover() {
     }
     const data = await response.json();
     currentItems = data.items;
+    currentHighlights = data.highlights;
     renderItems();
     renderNotes(data.notes);
   } catch (error) {
     console.error(error);
     currentItems = [];
+    currentHighlights = [];
     itemsArea.textContent = "申し送りを読み込めませんでした。時間をおいてもう一度開いてください。";
     notesList.innerHTML = "";
   }
 }
 
-// ---- 画面に並べる ----
+// ---- マーカー付きの本文を作る ----
 
-function createElement(tagName, className, text) {
-  const element = document.createElement(tagName);
-  element.className = className;
-  if (text !== undefined) {
-    element.textContent = text;
-  }
-  return element;
+function highlightsFor(targetId) {
+  return currentHighlights.filter((highlight) => highlight.targetId === targetId);
 }
+
+function findMarkerRanges(text, highlights) {
+  const ranges = [];
+  for (const highlight of highlights) {
+    if (highlight.text === "") {
+      continue;
+    }
+    let from = text.indexOf(highlight.text);
+    while (from !== -1) {
+      ranges.push({ start: from, end: from + highlight.text.length, highlight });
+      from = text.indexOf(highlight.text, from + highlight.text.length);
+    }
+  }
+  ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+  return ranges;
+}
+
+function createContent(targetType, targetId, text) {
+  const content = createElement("span", "handover__content");
+  content.dataset.targetType = targetType;
+  content.dataset.targetId = targetId;
+
+  let position = 0;
+  for (const range of findMarkerRanges(text, highlightsFor(targetId))) {
+    if (range.start < position) {
+      continue;
+    }
+    if (range.start > position) {
+      content.append(text.slice(position, range.start));
+    }
+    content.append(createMarker(text.slice(range.start, range.end), range.highlight));
+    position = range.end;
+  }
+  if (position < text.length) {
+    content.append(text.slice(position));
+  }
+  return content;
+}
+
+function createMarker(text, highlight) {
+  const mark = createElement("mark", "marker", text);
+  mark.tabIndex = 0;
+  mark.title = `マーカー：${highlight.createdBy}（押すと外せます）`;
+  mark.addEventListener("click", () => removeMarker(highlight));
+  mark.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      removeMarker(highlight);
+    }
+  });
+  return mark;
+}
+
+// ---- 画面に並べる ----
 
 function residentLabel(item) {
   return `${item.room ?? ""} ${item.residentName}`.trim();
-}
-
-function compareRooms(a, b) {
-  return (a.room ?? "").localeCompare(b.room ?? "", "ja", { numeric: true });
 }
 
 function groupItems(items) {
@@ -152,10 +166,10 @@ function groupItems(items) {
     sorted = [...items].sort((a, b) =>
       CATEGORY_ORDER.indexOf(a.categoryLabel) - CATEGORY_ORDER.indexOf(b.categoryLabel) ||
       a.recordTime.localeCompare(b.recordTime) ||
-      compareRooms(a, b));
+      compareRooms(a.room, b.room));
   } else {
     sorted = [...items].sort((a, b) =>
-      compareRooms(a, b) || a.recordTime.localeCompare(b.recordTime));
+      compareRooms(a.room, b.room) || a.recordTime.localeCompare(b.recordTime));
   }
 
   const groups = new Map();
@@ -176,11 +190,13 @@ function renderItems() {
     return;
   }
 
-  for (const [groupName, itemsInGroup] of groupItems(currentItems)) {    const section = createElement("section", "handover__resident");
+  for (const [groupName, itemsInGroup] of groupItems(currentItems)) {
+    const section = createElement("section", "handover__resident");
     section.append(createElement("h4", "handover__resident-name", groupName));
 
     const list = createElement("ul", "handover__list");
-    for (const item of itemsInGroup) {      const row = createElement("li", "handover__item");
+    for (const item of itemsInGroup) {
+      const row = createElement("li", "handover__item");
       const tag = groupMode === "category" ? residentLabel(item) : item.categoryLabel;
       let author = `（${item.createdBy}`;
       if (item.updatedBy) {
@@ -190,7 +206,7 @@ function renderItems() {
       row.append(
         createElement("span", "handover__time", item.recordTime.slice(0, 5)),
         createElement("span", "handover__category", tag),
-        createElement("span", "handover__content", item.content),
+        createContent("RECORD", item.recordId, item.content),
         createElement("span", "handover__author", author),
       );
       list.append(row);
@@ -209,10 +225,96 @@ function renderNotes(notes) {
   for (const note of notes) {
     const row = createElement("li", "handover__item handover__note");
     row.append(
-      createElement("span", "handover__content", note.content),
+      createContent("NOTE", note.id, note.content),
       createElement("span", "handover__author", `（${note.createdBy} ${formatTime(note.createdAt)}）`),
     );
     notesList.append(row);
+  }
+}
+
+// ---- マーカーを引く ----
+
+function closestContent(node) {
+  const element = node?.nodeType === Node.TEXT_NODE ? node.parentElement : node;
+  return element?.closest?.(".handover__content") ?? null;
+}
+
+function onSelectionChange() {
+  const selection = window.getSelection();
+  if (!selection || selection.isCollapsed) {
+    return;
+  }
+  const anchorContent = closestContent(selection.anchorNode);
+  const focusContent = closestContent(selection.focusNode);
+  if (anchorContent === null || anchorContent !== focusContent) {
+    return;
+  }
+  const text = selection.toString().trim();
+  if (text === "") {
+    return;
+  }
+
+  pendingMarker = {
+    targetType: anchorContent.dataset.targetType,
+    targetId: anchorContent.dataset.targetId,
+    text: text,
+  };
+  markerPreview.textContent = text.length > 30 ? `「${text.slice(0, 30)}…」` : `「${text}」`;
+  markerBar.hidden = false;
+}
+
+function hideMarkerBar() {
+  pendingMarker = null;
+  markerBar.hidden = true;
+}
+
+async function addMarker() {
+  if (pendingMarker === null) {
+    return;
+  }
+  const staffName = staffInput.value.trim();
+  if (staffName === "") {
+    showToast("上の「記入者」に名前を入れてから押してください。");
+    staffInput.focus();
+    return;
+  }
+  if (pendingMarker.text.length > MAX_MARKER_LENGTH) {
+    showToast(`マーカーは${MAX_MARKER_LENGTH}文字までにしてください。`);
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/handover/highlights", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...pendingMarker, createdBy: staffName }),
+    });
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response, "マーカーを引けませんでした。"));
+    }
+    window.getSelection()?.removeAllRanges();
+    showToast("マーカーを引きました");
+    await loadHandover();
+  } catch (error) {
+    console.error(error);
+    showToast(errorMessage(error));
+  }
+}
+
+async function removeMarker(highlight) {
+  if (!window.confirm(`「${highlight.text}」のマーカーを外しますか？`)) {
+    return;
+  }
+  try {
+    const response = await fetch(`/api/handover/highlights/${highlight.id}`, { method: "DELETE" });
+    if (!response.ok) {
+      throw new Error(await readErrorMessage(response, "マーカーを外せませんでした。"));
+    }
+    showToast("マーカーを外しました");
+    await loadHandover();
+  } catch (error) {
+    console.error(error);
+    showToast(errorMessage(error));
   }
 }
 
@@ -250,52 +352,45 @@ async function addNote(event) {
       body: JSON.stringify({ noteDate: currentDate, content: content, createdBy: staffName }),
     });
     if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.message ?? "追加できませんでした。");
+      throw new Error(await readErrorMessage(response, "追加できませんでした。"));
     }
     noteForm.elements.content.value = "";
     showToast(`申し送りを追加しました（${staffName}）`);
     await loadHandover();
   } catch (error) {
     console.error(error);
-    const message = error instanceof TypeError ? "サーバーにつながりませんでした。" : error.message;
-    showFormError(`${message} 書いた内容は残っています。もう一度押してください。`);
+    showFormError(`${errorMessage(error)} 書いた内容は残っています。もう一度押してください。`);
   } finally {
     button.disabled = false;
     button.textContent = "追加する";
   }
 }
 
-// ---- お知らせ ----
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("is-visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4000);
-}
-
 // ---- 最初に動かす ----
 
 function init() {
-  applyFontSize(loadSetting(FONT_SIZE_KEY, "normal"));
-  staffInput.value = loadSetting(STAFF_NAME_KEY, "");
-  dateInput.value = formatDate(new Date());
+  setupFontSize();
+  setupStaffInput(staffInput);
+  dateInput.value = todayString();
   applyGroupMode(loadSetting(GROUP_MODE_KEY, "resident"));
 
-  document.querySelectorAll(".font-size__button").forEach((button) => {
-    button.addEventListener("click", () => applyFontSize(button.dataset.size));
-  });
   groupModeInputs.forEach((input) => {
     input.addEventListener("change", () => applyGroupMode(input.value));
   });
-  staffInput.addEventListener("change", () => saveSetting(STAFF_NAME_KEY, staffInput.value.trim()));
   dateInput.addEventListener("change", () => moveToDate(dateInput.value));
   document.getElementById("prev-day").addEventListener("click", () => shiftDate(-1));
   document.getElementById("next-day").addEventListener("click", () => shiftDate(1));
-  document.getElementById("today").addEventListener("click", () => moveToDate(formatDate(new Date())));
+  document.getElementById("today").addEventListener("click", () => moveToDate(todayString()));
   document.getElementById("print-button").addEventListener("click", () => window.print());
   noteForm.addEventListener("submit", addNote);
+
+  document.addEventListener("selectionchange", onSelectionChange);
+  markerBar.addEventListener("mousedown", (event) => event.preventDefault());
+  document.getElementById("marker-add").addEventListener("click", addMarker);
+  document.getElementById("marker-cancel").addEventListener("click", () => {
+    window.getSelection()?.removeAllRanges();
+    hideMarkerBar();
+  });
 
   window.addEventListener("beforeunload", (event) => {
     if (hasUnsavedNote()) {
