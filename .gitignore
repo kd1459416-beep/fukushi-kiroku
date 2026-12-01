@@ -1,0 +1,12 @@
+# Maven が組み立てたもの（いつでも作り直せる）
+target/
+
+# Mac が勝手に作るファイル
+.DS_Store
+
+# エディタの設定
+.vscode/
+.idea/
+
+# ログ
+*.log

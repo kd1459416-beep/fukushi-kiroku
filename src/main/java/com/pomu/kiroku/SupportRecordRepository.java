@@ -1,0 +1,11 @@
+package com.pomu.kiroku;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface SupportRecordRepository extends JpaRepository<SupportRecord, UUID> {
+
+    List<SupportRecord> findByResidentIdAndRecordDateOrderByRecordTimeAsc(UUID residentId, LocalDate recordDate);
+}

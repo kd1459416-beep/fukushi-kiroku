@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>支援記録</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="header">
+    <h1 class="header__title">支援記録</h1>
+    <div class="font-size" role="group" aria-label="文字の大きさ">
+      <span class="font-size__label">文字の大きさ</span>
+      <button type="button" class="font-size__button" data-size="normal">標準</button>
+      <button type="button" class="font-size__button" data-size="large">大</button>
+      <button type="button" class="font-size__button" data-size="xlarge">特大</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="selector">
+      <label class="selector__item">
+        <span class="selector__label">利用者</span>
+        <select id="resident-select" class="selector__input"></select>
+      </label>
+      <div class="selector__item">
+        <span class="selector__label">日付</span>
+        <div class="date-nav">
+          <button type="button" id="prev-day" class="date-nav__button">◀ 前の日</button>
+          <input type="date" id="record-date" class="selector__input">
+          <button type="button" id="next-day" class="date-nav__button">次の日 ▶</button>
+          <button type="button" id="today" class="date-nav__button">今日</button>
+        </div>
+      </div>
+      <label class="selector__item">
+        <span class="selector__label">記入者</span>
+        <input type="text" id="staff-name" class="selector__input" placeholder="例：山田" autocomplete="off">
+      </label>
+    </section>
+
+    <section id="record-board" class="board"></section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <template id="record-form-template">
+    <form class="record-form">
+      <label class="record-form__field">
+        <span class="record-form__label">時刻</span>
+        <input type="time" name="recordTime" class="record-form__time" required>
+      </label>
+      <label class="record-form__field">
+        <span class="record-form__label">内容</span>
+        <textarea name="content" class="record-form__content" rows="4"></textarea>
+      </label>
+      <label class="record-form__important">
+        <input type="checkbox" name="important">
+        ●重要（申し送りに載せる）
+      </label>
+      <p class="record-form__error" role="alert"></p>
+      <div class="record-form__actions">
+        <button type="submit" class="record-form__save">保存する</button>
+        <button type="button" class="record-form__cancel">やめる</button>
+      </div>
+    </form>
+  </template>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
