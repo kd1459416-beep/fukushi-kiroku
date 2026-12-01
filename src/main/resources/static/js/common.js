@@ -197,6 +197,9 @@ export async function setupAccount() {
     if (response.ok) {
       signedInStaff = await response.json();
       nameArea.textContent = `${signedInStaff.name} さん`;
+      if (signedInStaff.role === "ADMIN") {
+        document.getElementById("nav-staff").hidden = false;
+      }
     }
   } catch (error) {
     console.error(error);

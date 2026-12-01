@@ -15,14 +15,18 @@ public class CurrentStaff {
         this.staffRepository = staffRepository;
     }
 
-    public String name() {
+    public Staff staff() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null) {
             throw notLoggedIn();
         }
         return staffRepository.findByLoginId(authentication.getName())
-                .map(Staff::getName)
+                .filter(Staff::isEnabled)
                 .orElseThrow(this::notLoggedIn);
+    }
+
+    public String name() {
+        return staff().getName();
     }
 
     private ResponseStatusException notLoggedIn() {

@@ -40,7 +40,7 @@ public class InitialStaffCreator implements ApplicationRunner {
             log.warn("職員が1人もいません。application.properties に app.initial-staff の設定を入れてください。");
             return;
         }
-        staffRepository.save(new Staff(loginId, name, passwordEncoder.encode(password)));
+                staffRepository.save(new Staff(loginId, name, passwordEncoder.encode(password), StaffRole.ADMIN));
         log.info("最初の職員を作りました（ログインID: {}）", loginId);
     }
 }

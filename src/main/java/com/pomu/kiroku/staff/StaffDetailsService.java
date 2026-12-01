@@ -22,7 +22,7 @@ public class StaffDetailsService implements UserDetailsService {
         return User.withUsername(staff.getLoginId())
                 .password(staff.getPasswordHash())
                 .disabled(!staff.isEnabled())
-                .roles("STAFF")
+                .roles(staff.getRole().name())
                 .build();
     }
 }

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>職員の管理｜支援記録</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="header__left">
+      <h1 class="header__title">支援記録</h1>
+      <nav class="nav" aria-label="画面の切り替え">
+        <a href="/" class="nav__link">記録</a>
+        <a href="/handover.html" class="nav__link">申し送り</a>
+        <a href="/calendar.html" class="nav__link">予定</a>
+        <a href="/staff.html" id="nav-staff" class="nav__link is-current" aria-current="page">職員</a>
+      </nav>
+    </div>
+    <div class="font-size" role="group" aria-label="文字の大きさ">
+      <span class="font-size__label">文字の大きさ</span>
+      <button type="button" class="font-size__button" data-size="normal">標準</button>
+      <button type="button" class="font-size__button" data-size="large">大</button>
+      <button type="button" class="font-size__button" data-size="xlarge">特大</button>
+    </div>
+    <div class="account">
+      <span id="account-name" class="account__name"></span>
+      <button type="button" id="logout-button" class="account__logout">ログアウト</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <h2 class="handover__title">職員の管理</h2>
+
+    <section class="handover__section">
+      <h3 class="handover__heading">職員を追加する</h3>
+      <form id="staff-form" class="record-form">
+        <div class="staff-form__row">
+          <label class="record-form__field">
+            <span class="record-form__label">ログインID（半角英数字）</span>
+            <input type="text" name="loginId" class="selector__input" autocomplete="off" required>
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">名前</span>
+            <input type="text" name="name" class="selector__input" autocomplete="off" placeholder="例：山田" required>
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">最初のパスワード（8文字以上）</span>
+            <input type="password" name="password" class="selector__input" autocomplete="new-password" minlength="8" required>
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">役割</span>
+            <select name="role" class="selector__input">
+              <option value="STAFF">職員</option>
+              <option value="ADMIN">管理者</option>
+            </select>
+          </label>
+        </div>
+        <p class="record-form__error" aria-live="polite"></p>
+        <div class="record-form__actions">
+          <button type="submit" class="record-form__save">追加する</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="handover__section">
+      <h3 class="handover__heading">職員の一覧</h3>
+      <ul id="staff-list" class="staff__list"></ul>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="password-dialog" class="history" aria-labelledby="password-title">
+    <form id="password-form" class="record-form">
+      <h2 id="password-title" class="history__title">パスワードを再設定する</h2>
+      <p id="password-target" class="record-form__lead"></p>
+      <label class="record-form__field">
+        <span class="record-form__label">新しいパスワード（8文字以上）</span>
+        <input type="password" name="password" class="selector__input" autocomplete="new-password" minlength="8" required>
+      </label>
+      <p class="record-form__error" aria-live="polite"></p>
+      <div class="record-form__actions">
+        <button type="submit" class="record-form__save">再設定する</button>
+        <button type="button" id="password-cancel" class="record-form__cancel">やめる</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/js/staff.js"></script>
+</body>
+</html>
