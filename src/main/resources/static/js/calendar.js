@@ -30,12 +30,14 @@ const dayTitle = document.getElementById("day-title");
 const dayEvents = document.getElementById("day-events");
 const addButton = document.getElementById("add-event");
 const eventForm = document.getElementById("event-form");
+const formTitle = document.getElementById("event-form-title");
 
 let viewYear = 0;
 let viewMonth = 0;
 let selectedDate = "";
 let monthEvents = [];
 let formDirty = false;
+let editingEvent = null;
 
 // ---- 予定の小さな道具 ----
 
@@ -64,12 +66,42 @@ function confirmDiscardForm() {
   return window.confirm("まだ保存していない予定があります。保存せずに進みますか？");
 }
 
-function openForm() {
+function saveButtonLabel() {
+  return editingEvent ? "直した内容を保存する" : "予定を保存する";
+}
+
+function addMissingResidentOption(event) {
+  const select = eventForm.elements.residentId;
+  const exists = [...select.options].some((option) => option.value === event.residentId);
+  if (!exists) {
+    select.append(new Option(`${event.residentLabel}（退所）`, event.residentId));
+  }
+}
+
+function openForm(event = null) {
+  editingEvent = event;
+  eventForm.reset();
+  formTitle.textContent = event ? "予定を直す" : "予定を入れる";
+  eventForm.elements.startDate.value = event ? event.startDate : selectedDate;
+
+  if (event) {
+    if (event.residentId) {
+      addMissingResidentOption(event);
+    }
+    eventForm.elements.type.value = event.type;
+    eventForm.elements.title.value = event.title;
+    eventForm.elements.startTime.value = event.startTime ? event.startTime.slice(0, 5) : "";
+    eventForm.elements.residentId.value = event.residentId ?? "";
+    eventForm.elements.endDate.value = event.endDate ?? "";
+    eventForm.elements.note.value = event.note ?? "";
+  }
+
+  eventForm.querySelector(".record-form__save").textContent = saveButtonLabel();
   eventForm.hidden = false;
   addButton.hidden = true;
   formDirty = false;
   showFormError("");
-  eventForm.elements.type.focus();
+  eventForm.elements.title.focus();
 }
 
 function closeForm() {
@@ -77,6 +109,7 @@ function closeForm() {
   eventForm.hidden = true;
   addButton.hidden = false;
   formDirty = false;
+  editingEvent = null;
   showFormError("");
 }
 
@@ -224,6 +257,9 @@ function renderDay(events) {
       meta.push(`期間：${formatShortDate(event.startDate)}〜${formatShortDate(event.endDate)}`);
     }
     meta.push(`登録：${event.createdBy}`);
+    if (event.updatedBy) {
+      meta.push(`修正：${event.updatedBy}`);
+    }
     item.append(createElement("p", "day-event__meta", meta.join("　")));
 
     if (event.note) {
@@ -231,11 +267,24 @@ function renderDay(events) {
     }
 
     const actions = createElement("div", "record__actions");
-    actions.append(createButton("record__action record__action--danger", "取り消す", () => cancelEvent(event)));
+    actions.append(
+      createButton("record__action", "直す", () => editEvent(event)),
+      createButton("record__action record__action--danger", "取り消す", () => cancelEvent(event)),
+    );
     item.append(actions);
 
     dayEvents.append(item);
   }
+}
+
+// ---- 予定を直す ----
+
+function editEvent(event) {
+  if (!confirmDiscardForm()) {
+    return;
+  }
+  openForm(event);
+  eventForm.scrollIntoView({ block: "nearest" });
 }
 
 // ---- 予定を取り消す ----
@@ -260,19 +309,25 @@ async function cancelEvent(event) {
   }
 }
 
-// ---- 予定を入れる ----
+// ---- 予定を入れる・直す：サーバーに送る ----
 
 async function saveEvent(submitEvent) {
   submitEvent.preventDefault();
+  const startDate = eventForm.elements.startDate.value;
   const title = eventForm.elements.title.value.trim();
   const endDate = eventForm.elements.endDate.value;
 
+  if (startDate === "") {
+    showFormError("日付を入れてください。");
+    eventForm.elements.startDate.focus();
+    return;
+  }
   if (title === "") {
     showFormError("予定の内容を入れてください。");
     eventForm.elements.title.focus();
     return;
   }
-  if (endDate !== "" && endDate < selectedDate) {
+  if (endDate !== "" && endDate < startDate) {
     showFormError("終わりの日は、始まりの日と同じか、それより後にしてください。");
     eventForm.elements.endDate.focus();
     return;
@@ -283,12 +338,16 @@ async function saveEvent(submitEvent) {
   button.textContent = "送っています…";
   showFormError("");
 
+  const url = editingEvent ? `/api/schedule/${editingEvent.id}` : "/api/schedule";
+  const method = editingEvent ? "PUT" : "POST";
+  const doneMessage = editingEvent ? `予定を直しました（${title}）` : `予定を入れました（${title}）`;
+
   try {
-    const response = await apiFetch("/api/schedule", {
-      method: "POST",
+    const response = await apiFetch(url, {
+      method: method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        startDate: selectedDate,
+        startDate: startDate,
         endDate: endDate || null,
         startTime: eventForm.elements.startTime.value || null,
         type: eventForm.elements.type.value,
@@ -301,15 +360,18 @@ async function saveEvent(submitEvent) {
       throw new Error(await readErrorMessage(response, "予定を保存できませんでした。"));
     }
     closeForm();
-    showToast(`予定を入れました（${title}）`);
-    await showMonth(viewYear, viewMonth);
+    showToast(doneMessage);
+
+    selectedDate = startDate;
+    const date = parseDate(startDate);
+    await showMonth(date.getFullYear(), date.getMonth());
     await loadDay();
   } catch (error) {
     console.error(error);
     showFormError(`${errorMessage(error)} 書いた内容は残っています。もう一度押してください。`);
   } finally {
     button.disabled = false;
-    button.textContent = "予定を保存する";
+    button.textContent = saveButtonLabel();
   }
 }
 
@@ -327,7 +389,7 @@ async function init() {
   document.getElementById("prev-month").addEventListener("click", () => showMonth(viewYear, viewMonth - 1));
   document.getElementById("next-month").addEventListener("click", () => showMonth(viewYear, viewMonth + 1));
   document.getElementById("this-month").addEventListener("click", () => selectDate(todayString()));
-  addButton.addEventListener("click", openForm);
+  addButton.addEventListener("click", () => openForm());
   document.getElementById("event-cancel").addEventListener("click", () => {
     if (confirmDiscardForm()) {
       closeForm();

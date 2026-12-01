@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -48,8 +49,51 @@ public class ScheduleController {
 
     @PostMapping
     public ScheduleEventView create(@RequestBody ScheduleEventRequest request) {
+        validate(request);
+        ScheduleEvent event = new ScheduleEvent(
+                request.startDate(),
+                request.endDate(),
+                request.startTime(),
+                request.type(),
+                request.title().trim(),
+                request.residentId(),
+                trimToNull(request.note()),
+                currentStaff.name());
+        return toView(eventRepository.save(event));
+    }
+
+    @PutMapping("/{id}")
+    public ScheduleEventView update(@PathVariable UUID id, @RequestBody ScheduleEventRequest request) {
+        validate(request);
+        ScheduleEvent event = findOrThrow(id);
+        if (event.isCancelled()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "取り消した予定は直せません。");
+        }
+        event.update(
+                request.startDate(),
+                request.endDate(),
+                request.startTime(),
+                request.type(),
+                request.title().trim(),
+                request.residentId(),
+                trimToNull(request.note()),
+                currentStaff.name());
+        return toView(eventRepository.save(event));
+    }
+
+    @PostMapping("/{id}/cancel")
+    public void cancel(@PathVariable UUID id) {
+        ScheduleEvent event = findOrThrow(id);
+        if (event.isCancelled()) {
+            return;
+        }
+        event.cancel(currentStaff.name());
+        eventRepository.save(event);
+    }
+
+    private void validate(ScheduleEventRequest request) {
         if (request.startDate() == null) {
-            throw badRequest("日付が指定されていません。");
+            throw badRequest("日付を入れてください。");
         }
         if (request.type() == null) {
             throw badRequest("予定の種類を選んでください。");
@@ -60,29 +104,15 @@ public class ScheduleController {
         if (request.endDate() != null && request.endDate().isBefore(request.startDate())) {
             throw badRequest("終わりの日は、始まりの日と同じか、それより後にしてください。");
         }
-
-        ScheduleEvent event = new ScheduleEvent(
-                request.startDate(),
-                request.endDate(),
-                request.startTime(),
-                request.type(),
-                request.title().trim(),
-                request.residentId(),
-                isBlank(request.note()) ? null : request.note().trim(),
-                currentStaff.name());
-        ScheduleEvent saved = eventRepository.save(event);
-        return toViews(List.of(saved)).get(0);
     }
 
-    @PostMapping("/{id}/cancel")
-    public void cancel(@PathVariable UUID id) {
-        ScheduleEvent event = eventRepository.findById(id)
+    private ScheduleEvent findOrThrow(UUID id) {
+        return eventRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "予定が見つかりません。"));
-        if (event.isCancelled()) {
-            return;
-        }
-        event.cancel(currentStaff.name());
-        eventRepository.save(event);
+    }
+
+    private ScheduleEventView toView(ScheduleEvent event) {
+        return toViews(List.of(event)).get(0);
     }
 
     private List<ScheduleEventView> toViews(List<ScheduleEvent> events) {
@@ -104,7 +134,8 @@ public class ScheduleController {
                     event.getResidentId(),
                     residentLabel(residents, event.getResidentId()),
                     event.getNote(),
-                    event.getCreatedBy()));
+                    event.getCreatedBy(),
+                    event.getUpdatedBy()));
         }
         views.sort(Comparator
                 .comparing(ScheduleEventView::startDate)
@@ -122,6 +153,10 @@ public class ScheduleController {
         }
         String room = resident.getRoom() == null ? "" : resident.getRoom();
         return (room + " " + resident.getName()).trim();
+    }
+
+    private String trimToNull(String value) {
+        return isBlank(value) ? null : value.trim();
     }
 
     private boolean isBlank(String value) {

@@ -15,5 +15,6 @@ public record ScheduleEventView(
         UUID residentId,
         String residentLabel,
         String note,
-        String createdBy) {
+        String createdBy,
+        String updatedBy) {
 }

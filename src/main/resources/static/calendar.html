@@ -67,6 +67,7 @@
         </div>
 
         <form id="event-form" class="record-form" hidden>
+          <p id="event-form-title" class="record-form__lead"></p>
           <label class="record-form__field">
             <span class="record-form__label">種類</span>
             <select name="type" class="record-form__select"></select>
@@ -74,6 +75,10 @@
           <label class="record-form__field">
             <span class="record-form__label">内容</span>
             <input type="text" name="title" class="selector__input" placeholder="例：内科の定期受診" autocomplete="off">
+          </label>
+          <label class="record-form__field">
+            <span class="record-form__label">日付</span>
+            <input type="date" name="startDate" class="selector__input" required>
           </label>
           <label class="record-form__field">
             <span class="record-form__label">時刻 <span class="form-hint">（空のままなら終日）</span></span>
