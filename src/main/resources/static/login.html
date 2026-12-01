@@ -1,32 +1,37 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ログイン｜支援記録</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ログイン｜支援記録</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+    <link rel="stylesheet" href="/css/style.css">
 </head>
+
 <body class="login-page">
-  <main class="login">
-    <h1 class="login__title">支援記録</h1>
-    <p class="login__lead">職員のログインIDとパスワードを入れてください</p>
+    <main class="login">
+        <h1 class="login__title">支援記録</h1>
+        <p class="login__lead">職員のログインIDとパスワードを入れてください</p>
 
-    <p id="login-message" class="login__message" role="alert" hidden></p>
+        <p id="login-message" class="login__message" role="alert" hidden></p>
 
-    <form id="login-form" class="login__form">
-      <label class="record-form__field">
-        <span class="record-form__label">ログインID</span>
-        <input type="text" name="username" class="selector__input login__input" autocomplete="username" required autofocus>
-      </label>
-      <label class="record-form__field">
-        <span class="record-form__label">パスワード</span>
-        <input type="password" name="password" class="selector__input login__input" autocomplete="current-password" required>
-      </label>
-      <button type="submit" class="record-form__save login__button">ログインする</button>
-    </form>
-  </main>
+        <form id="login-form" class="login__form">
+            <label class="record-form__field">
+                <span class="record-form__label">ログインID</span>
+                <input type="text" name="username" class="selector__input login__input" autocomplete="username" required
+                    autofocus>
+            </label>
+            <label class="record-form__field">
+                <span class="record-form__label">パスワード</span>
+                <input type="password" name="password" class="selector__input login__input"
+                    autocomplete="current-password" required>
+            </label>
+            <button type="submit" class="record-form__save login__button">ログインする</button>
+        </form>
+    </main>
 
-  <script type="module" src="/js/login.js"></script>
+    <script type="module" src="/js/login.js"></script>
 </body>
+
 </html>

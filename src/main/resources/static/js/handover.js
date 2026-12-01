@@ -282,7 +282,7 @@ async function addMarker() {
     const response = await apiFetch("/api/handover/highlights", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(pendingMarker),    
+      body: JSON.stringify(pendingMarker),
     });
     if (!response.ok) {
       throw new Error(await readErrorMessage(response, "マーカーを引けませんでした。"));
@@ -320,7 +320,7 @@ function showFormError(message) {
 }
 
 async function addNote(event) {
-    event.preventDefault();
+  event.preventDefault();
   const content = noteForm.elements.content.value.trim();
 
   if (content === "") {
@@ -338,7 +338,8 @@ async function addNote(event) {
     const response = await apiFetch("/api/handover/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ noteDate: currentDate, content: content }),    });
+      body: JSON.stringify({ noteDate: currentDate, content: content }),
+    });
     if (!response.ok) {
       throw new Error(await readErrorMessage(response, "追加できませんでした。"));
     }

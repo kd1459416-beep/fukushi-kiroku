@@ -87,7 +87,7 @@ async function fillResidentOptions() {
     const response = await apiFetch("/api/residents");
     const residents = await response.json();
     residents.sort((a, b) => (a.room ?? "").localeCompare(b.room ?? "", "ja", { numeric: true }));
-    for (const resident of residents) {
+    for (const resident of residents.filter((resident) => resident.active)) {
       select.append(new Option(`${resident.room ?? ""} ${resident.name}`.trim(), resident.id));
     }
   } catch (error) {
@@ -263,7 +263,7 @@ async function cancelEvent(event) {
 // ---- 予定を入れる ----
 
 async function saveEvent(submitEvent) {
-   submitEvent.preventDefault();
+  submitEvent.preventDefault();
   const title = eventForm.elements.title.value.trim();
   const endDate = eventForm.elements.endDate.value;
 

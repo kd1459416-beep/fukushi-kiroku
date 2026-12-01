@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>利用者の管理｜支援記録</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+
+<body>
+    <header class="header">
+        <div class="header__left">
+            <h1 class="header__title">支援記録</h1>
+            <nav class="nav" aria-label="画面の切り替え">
+                <a href="/" class="nav__link">記録</a>
+                <a href="/handover.html" class="nav__link">申し送り</a>
+                <a href="/calendar.html" class="nav__link">予定</a>
+                <a href="/residents.html" class="nav__link is-current" aria-current="page" data-admin-only>利用者</a>
+                <a href="/staff.html" class="nav__link" data-admin-only hidden>職員</a>
+            </nav>
+        </div>
+        <div class="font-size" role="group" aria-label="文字の大きさ">
+            <span class="font-size__label">文字の大きさ</span>
+            <button type="button" class="font-size__button" data-size="normal">標準</button>
+            <button type="button" class="font-size__button" data-size="large">大</button>
+            <button type="button" class="font-size__button" data-size="xlarge">特大</button>
+        </div>
+        <div class="account">
+            <span id="account-name" class="account__name"></span>
+            <button type="button" id="logout-button" class="account__logout">ログアウト</button>
+        </div>
+    </header>
+
+    <main class="main">
+        <h2 class="handover__title">利用者の管理</h2>
+
+        <section class="handover__section">
+            <h3 class="handover__heading">利用者を追加する</h3>
+            <form id="resident-form" class="record-form">
+                <div class="manage-form__row">
+                    <label class="record-form__field">
+                        <span class="record-form__label">部屋</span>
+                        <input type="text" name="room" class="selector__input" autocomplete="off" placeholder="例：101">
+                    </label>
+                    <label class="record-form__field">
+                        <span class="record-form__label">名前</span>
+                        <input type="text" name="name" class="selector__input" autocomplete="off" placeholder="例：山田 太郎"
+                            required>
+                    </label>
+                    <label class="record-form__field">
+                        <span class="record-form__label">ふりがな</span>
+                        <input type="text" name="nameKana" class="selector__input" autocomplete="off"
+                            placeholder="例：やまだ たろう">
+                    </label>
+                </div>
+                <p class="record-form__error" aria-live="polite"></p>
+                <div class="record-form__actions">
+                    <button type="submit" class="record-form__save">追加する</button>
+                </div>
+            </form>
+        </section>
+
+        <section class="handover__section">
+            <h3 class="handover__heading">利用者の一覧</h3>
+            <ul id="resident-list" class="manage__list"></ul>
+        </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <dialog id="edit-dialog" class="history" aria-labelledby="edit-title">
+        <form id="edit-form" class="record-form">
+            <h2 id="edit-title" class="history__title">利用者の情報を直す</h2>
+            <label class="record-form__field">
+                <span class="record-form__label">部屋</span>
+                <input type="text" name="room" class="selector__input" autocomplete="off">
+            </label>
+            <label class="record-form__field">
+                <span class="record-form__label">名前</span>
+                <input type="text" name="name" class="selector__input" autocomplete="off" required>
+            </label>
+            <label class="record-form__field">
+                <span class="record-form__label">ふりがな</span>
+                <input type="text" name="nameKana" class="selector__input" autocomplete="off">
+            </label>
+            <p class="record-form__error" aria-live="polite"></p>
+            <div class="record-form__actions">
+                <button type="submit" class="record-form__save">直す</button>
+                <button type="button" id="edit-cancel" class="record-form__cancel">やめる</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script type="module" src="/js/residents.js"></script>
+</body>
+
+</html>

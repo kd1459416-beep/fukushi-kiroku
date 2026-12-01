@@ -127,7 +127,9 @@ async function loadResidents() {
   residentsById.clear();
   for (const resident of residents) {
     residentsById.set(resident.id, resident);
-    residentFilter.append(new Option(residentLabel(resident.id), resident.id));
+    if (resident.active) {
+      residentFilter.append(new Option(residentLabel(resident.id), resident.id));
+    }
   }
 }
 
@@ -330,7 +332,7 @@ function openCreateForm(category, header, addButton) {
 
   const residentSelect = form.elements.residentId;
   residentSelect.append(new Option("選んでください", ""));
-  for (const resident of residents) {
+  for (const resident of residents.filter((resident) => resident.active)) {
     residentSelect.append(new Option(residentLabel(resident.id), resident.id));
   }
   residentSelect.value = currentFilter;

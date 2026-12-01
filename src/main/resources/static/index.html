@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="ja">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +8,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
   <link rel="stylesheet" href="/css/style.css">
 </head>
+
 <body>
   <header class="header">
     <div class="header__left">
@@ -15,7 +17,8 @@
         <a href="/" class="nav__link is-current" aria-current="page">記録</a>
         <a href="/handover.html" class="nav__link">申し送り</a>
         <a href="/calendar.html" class="nav__link">予定</a>
-        <a href="/staff.html" id="nav-staff" class="nav__link" hidden>職員</a>
+        <a href="/residents.html" class="nav__link" data-admin-only hidden>利用者</a>
+        <a href="/staff.html" class="nav__link" data-admin-only hidden>職員</a>
       </nav>
     </div>
     <div class="font-size" role="group" aria-label="文字の大きさ">
@@ -49,7 +52,7 @@
       </label>
     </section>
 
-        <section class="today-schedule" aria-labelledby="today-schedule-title">
+    <section class="today-schedule" aria-labelledby="today-schedule-title">
       <div class="today-schedule__header">
         <h2 id="today-schedule-title" class="today-schedule__title">今日の予定</h2>
         <a href="/calendar.html" class="today-schedule__link">カレンダーで見る →</a>
@@ -126,6 +129,7 @@
       </div>
     </form>
   </template>
-    <script type="module" src="/js/app.js"></script>
+  <script type="module" src="/js/app.js"></script>
 </body>
+
 </html>
