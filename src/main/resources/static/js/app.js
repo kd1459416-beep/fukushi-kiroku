@@ -1,3 +1,20 @@
+import {
+  compareRooms,
+  createButton,
+  createElement,
+  currentTime,
+  errorMessage,
+  formatDate,
+  formatDateTime,
+  parseDate,
+  readErrorMessage,
+  setupFontSize,
+  setupStaffInput,
+  showToast,
+  todayString,
+} from "./common.js";
+import { loadDaySchedule } from "./today-schedule.js";
+
 const CATEGORIES = [
   { key: "DAYTIME_ACTIVITY", label: "日中活動" },
   { key: "MEAL", label: "食事" },
@@ -12,14 +29,10 @@ const CATEGORIES = [
 
 const ACTION_LABELS = { CREATED: "作成", UPDATED: "修正", CANCELLED: "取り消し" };
 
-const FONT_SIZE_KEY = "fontSize";
-const STAFF_NAME_KEY = "staffName";
-
 const residentFilter = document.getElementById("resident-filter");
 const dateInput = document.getElementById("record-date");
 const staffInput = document.getElementById("staff-name");
 const board = document.getElementById("record-board");
-const toast = document.getElementById("toast");
 const recordFormTemplate = document.getElementById("record-form-template");
 const cancelFormTemplate = document.getElementById("cancel-form-template");
 const historyDialog = document.getElementById("history-dialog");
@@ -33,65 +46,8 @@ let currentFilter = "";
 let currentCategory = null;
 let activeForm = null;
 let isDirty = false;
-let toastTimer = null;
-
-// ---- ブラウザに覚えさせる ----
-
-function saveSetting(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    // 保存できない環境では、今の画面だけに反映する
-  }
-}
-
-function loadSetting(key, fallback) {
-  try {
-    return localStorage.getItem(key) ?? fallback;
-  } catch (error) {
-    return fallback;
-  }
-}
-
-// ---- 文字の大きさ ----
-
-function applyFontSize(size) {
-  const html = document.documentElement;
-  html.classList.remove("size-large", "size-xlarge");
-  if (size !== "normal") {
-    html.classList.add("size-" + size);
-  }
-  document.querySelectorAll(".font-size__button").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.size === size);
-  });
-  saveSetting(FONT_SIZE_KEY, size);
-}
-
-// ---- 日付と時刻 ----
-
-function twoDigits(number) {
-  return String(number).padStart(2, "0");
-}
-
-function formatDate(date) {
-  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
-}
-
-function currentTime() {
-  const now = new Date();
-  return `${twoDigits(now.getHours())}:${twoDigits(now.getMinutes())}`;
-}
-
-function formatDateTime(value) {
-  const date = new Date(value.slice(0, 19));
-  return `${date.getMonth() + 1}/${date.getDate()} ${twoDigits(date.getHours())}:${twoDigits(date.getMinutes())}`;
-}
 
 // ---- 利用者 ----
-
-function compareRooms(roomA, roomB) {
-  return (roomA ?? "").localeCompare(roomB ?? "", "ja", { numeric: true });
-}
 
 function residentLabel(residentId) {
   const resident = residentsById.get(residentId);
@@ -143,7 +99,7 @@ function moveToDate(dateString) {
 }
 
 function shiftDate(days) {
-  const date = new Date(currentDate + "T00:00:00");
+  const date = parseDate(currentDate);
   date.setDate(date.getDate() + days);
   moveToDate(formatDate(date));
 }
@@ -186,38 +142,14 @@ async function loadRecords() {
   try {
     const response = await fetch(`/api/records?date=${currentDate}`);
     if (!response.ok) {
-      throw new Error();
+      throw new Error(`記録を取得できませんでした（${response.status}）`);
     }
     currentRecords = await response.json();
     renderBoard();
   } catch (error) {
+    console.error(error);
     board.textContent = "記録を読み込めませんでした。時間をおいてもう一度開いてください。";
   }
-}
-
-// ---- 部品を作る小さな道具 ----
-
-function createSpan(className, text) {
-  const span = document.createElement("span");
-  span.className = className;
-  span.textContent = text;
-  return span;
-}
-
-function createParagraph(className, text) {
-  const paragraph = document.createElement("p");
-  paragraph.className = className;
-  paragraph.textContent = text;
-  return paragraph;
-}
-
-function createButton(className, text, onClick) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = className;
-  button.textContent = text;
-  button.addEventListener("click", onClick);
-  return button;
 }
 
 // ---- 画面に並べる ----
@@ -231,6 +163,7 @@ function visibleRecords() {
     compareRooms(residentsById.get(a.residentId)?.room, residentsById.get(b.residentId)?.room));
   return records;
 }
+
 function renderBoard() {
   board.innerHTML = "";
   const records = visibleRecords();
@@ -256,10 +189,8 @@ function openCategory(categoryKey) {
 }
 
 function renderCategoryMenu(records) {
-  const lead = createParagraph("category-menu__lead", "記録の種類を選んでください");
-
-  const grid = document.createElement("div");
-  grid.className = "category-menu";
+  const lead = createElement("p", "category-menu__lead", "記録の種類を選んでください");
+  const grid = createElement("div", "category-menu");
 
   for (const category of CATEGORIES) {
     const items = records.filter((record) => record.category === category.key && !record.cancelled);
@@ -267,11 +198,11 @@ function renderCategoryMenu(records) {
 
     const tile = createButton("category-tile", "", () => openCategory(category.key));
     tile.append(
-      createSpan("category-tile__label", category.label),
-      createSpan("category-tile__count", items.length === 0 ? "記録なし" : `${items.length}件`),
+      createElement("span", "category-tile__label", category.label),
+      createElement("span", "category-tile__count", items.length === 0 ? "記録なし" : `${items.length}件`),
     );
     if (importantCount > 0) {
-      tile.append(createSpan("category-tile__important", `●重要 ${importantCount}`));
+      tile.append(createElement("span", "category-tile__important", `●重要 ${importantCount}`));
     }
     grid.append(tile);
   }
@@ -280,12 +211,10 @@ function renderCategoryMenu(records) {
 }
 
 function renderCategoryDetail(category, items) {
-  const nav = document.createElement("div");
-  nav.className = "category-nav";
+  const nav = createElement("div", "category-nav");
   nav.append(createButton("category-nav__back", "← 種類の一覧に戻る", () => openCategory(null)));
 
-  const switcher = document.createElement("div");
-  switcher.className = "category-nav__switcher";
+  const switcher = createElement("div", "category-nav__switcher");
   for (const other of CATEGORIES) {
     const chip = createButton("category-nav__chip", other.label, () => openCategory(other.key));
     if (other.key === category.key) {
@@ -296,25 +225,16 @@ function renderCategoryDetail(category, items) {
   }
   nav.append(switcher);
 
-  const section = document.createElement("section");
-  section.className = "category";
-
-  const header = document.createElement("div");
-  header.className = "category__header";
-
-  const title = document.createElement("h2");
-  title.className = "category__title";
-  title.textContent = category.label;
-
+  const section = createElement("section", "category");
+  const header = createElement("div", "category__header");
   const addButton = createButton("category__add", "＋ 記録を書く", () => {
     openCreateForm(category, header, addButton);
   });
-
-  header.append(title, addButton);
+  header.append(createElement("h2", "category__title", category.label), addButton);
   section.append(header);
 
   if (items.length === 0) {
-    section.append(createParagraph("category__empty", "記録なし"));
+    section.append(createElement("p", "category__empty", "記録なし"));
   }
   for (const record of items) {
     section.append(renderRecord(record));
@@ -324,34 +244,31 @@ function renderCategoryDetail(category, items) {
 }
 
 function renderRecord(record) {
-  const article = document.createElement("article");
-  article.className = "record";
+  const article = createElement("article", "record");
   if (record.cancelled) {
     article.classList.add("record--cancelled");
   }
 
-  const head = document.createElement("div");
-  head.className = "record__head";
+  const head = createElement("div", "record__head");
   head.append(
-    createSpan("record__time", record.recordTime.slice(0, 5)),
-    createSpan("record__resident", residentLabel(record.residentId)),
+    createElement("span", "record__time", record.recordTime.slice(0, 5)),
+    createElement("span", "record__resident", residentLabel(record.residentId)),
   );
   if (record.important) {
-    head.append(createSpan("record__important", "●重要"));
+    head.append(createElement("span", "record__important", "●重要"));
   }
-  head.append(createSpan("record__author", `${record.createdBy} 入力`));
+  head.append(createElement("span", "record__author", `${record.createdBy} 入力`));
   if (record.cancelled) {
-    head.append(createSpan("record__badge", `取り消し済み（${record.cancelReason ?? "理由なし"}）`));
+    head.append(createElement("span", "record__badge", `取り消し済み（${record.cancelReason ?? "理由なし"}）`));
   } else if (record.updatedBy) {
     head.append(createButton("record__badge record__badge--button", `修正あり（${record.updatedBy}）`, () => {
       openHistory(record);
     }));
   }
 
-  const content = createParagraph("record__content", record.content);
+  const content = createElement("p", "record__content", record.content);
 
-  const actions = document.createElement("div");
-  actions.className = "record__actions";
+  const actions = createElement("div", "record__actions");
   if (!record.cancelled) {
     actions.append(
       createButton("record__action", "直す", () => openEditForm(record, article)),
@@ -583,8 +500,7 @@ async function sendForm(form, request, successMessage) {
       body: JSON.stringify(request.body),
     });
     if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      const error = new Error(data.message ?? "保存できませんでした。");
+      const error = new Error(await readErrorMessage(response, "保存できませんでした。"));
       error.status = response.status;
       throw error;
     }
@@ -592,11 +508,11 @@ async function sendForm(form, request, successMessage) {
     showToast(successMessage);
     await loadRecords();
   } catch (error) {
-    const message = error instanceof TypeError ? "サーバーにつながりませんでした。" : error.message;
+    console.error(error);
     if (error.status === 409) {
-      showConflict(form, message);
+      showConflict(form, error.message);
     } else {
-      showFormError(form, `${message} 書いた内容は残っています。もう一度押してください。`);
+      showFormError(form, `${errorMessage(error)} 書いた内容は残っています。もう一度押してください。`);
     }
     saveButton.disabled = false;
     saveButton.textContent = originalLabel;
@@ -617,25 +533,26 @@ function showConflict(form, message) {
 
 async function openHistory(record) {
   historyList.innerHTML = "";
-  historyList.append(createParagraph("history__note", "読み込んでいます…"));
+  historyList.append(createElement("p", "history__note", "読み込んでいます…"));
   historyDialog.showModal();
 
   try {
     const response = await fetch(`/api/records/${record.id}/history`);
     if (!response.ok) {
-      throw new Error();
+      throw new Error(`履歴を取得できませんでした（${response.status}）`);
     }
     renderHistory(await response.json());
   } catch (error) {
+    console.error(error);
     historyList.innerHTML = "";
-    historyList.append(createParagraph("history__note", "履歴を読み込めませんでした。"));
+    historyList.append(createElement("p", "history__note", "履歴を読み込めませんでした。"));
   }
 }
 
 function renderHistory(entries) {
   historyList.innerHTML = "";
   if (entries.length === 0) {
-    historyList.append(createParagraph("history__note", "履歴はまだありません。"));
+    historyList.append(createElement("p", "history__note", "履歴はまだありません。"));
     return;
   }
   entries.forEach((entry, index) => {
@@ -645,27 +562,25 @@ function renderHistory(entries) {
 }
 
 function renderHistoryEntry(entry, previous) {
-  const item = document.createElement("li");
-  item.className = `history__item history__item--${entry.action.toLowerCase()}`;
+  const item = createElement("li", `history__item history__item--${entry.action.toLowerCase()}`);
 
-  const head = document.createElement("div");
-  head.className = "history__head";
+  const head = createElement("div", "history__head");
   head.append(
-    createSpan("history__action", ACTION_LABELS[entry.action] ?? entry.action),
-    createSpan("history__meta", `${formatDateTime(entry.changedAt)}　${entry.changedBy}　${entry.versionNumber}版`),
+    createElement("span", "history__action", ACTION_LABELS[entry.action] ?? entry.action),
+    createElement("span", "history__meta", `${formatDateTime(entry.changedAt)}　${entry.changedBy}　${entry.versionNumber}版`),
   );
   item.append(head);
 
   if (entry.reason) {
-    item.append(createParagraph("history__reason", `理由：${entry.reason}`));
+    item.append(createElement("p", "history__reason", `理由：${entry.reason}`));
   }
 
   if (entry.action === "UPDATED" && previous !== null) {
     item.append(...renderChanges(previous, entry));
   } else {
-    item.append(createParagraph("history__content", entry.content));
+    item.append(createElement("p", "history__content", entry.content));
     if (entry.action === "UPDATED") {
-      item.append(createParagraph("history__note", "修正前の内容は、履歴の仕組みを作る前の記録なので表示できません。"));
+      item.append(createElement("p", "history__note", "修正前の内容は、履歴の仕組みを作る前の記録なので表示できません。"));
     }
   }
   return item;
@@ -683,47 +598,34 @@ function renderChanges(before, after) {
     changes.push(createChange("内容", before.content, after.content));
   }
   if (changes.length === 0) {
-    changes.push(createParagraph("history__note", "内容の変更はありません。"));
+    changes.push(createElement("p", "history__note", "内容の変更はありません。"));
   }
   return changes;
 }
 
 function createChange(label, beforeText, afterText) {
-  const paragraph = document.createElement("p");
-  paragraph.className = "history__change";
-  const removed = document.createElement("del");
-  removed.textContent = beforeText;
-  const added = document.createElement("ins");
-  added.textContent = afterText;
-  paragraph.append(`${label}：`, removed, " → ", added);
+  const paragraph = createElement("p", "history__change");
+  paragraph.append(
+    `${label}：`,
+    createElement("del", "", beforeText),
+    " → ",
+    createElement("ins", "", afterText),
+  );
   return paragraph;
-}
-
-// ---- お知らせ ----
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("is-visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4000);
 }
 
 // ---- 最初に動かす ----
 
 async function init() {
-  applyFontSize(loadSetting(FONT_SIZE_KEY, "normal"));
-  staffInput.value = loadSetting(STAFF_NAME_KEY, "");
-  dateInput.value = formatDate(new Date());
+  setupFontSize();
+  setupStaffInput(staffInput);
+  dateInput.value = todayString();
 
-  document.querySelectorAll(".font-size__button").forEach((button) => {
-    button.addEventListener("click", () => applyFontSize(button.dataset.size));
-  });
-  staffInput.addEventListener("change", () => saveSetting(STAFF_NAME_KEY, staffInput.value.trim()));
   residentFilter.addEventListener("change", changeFilter);
   dateInput.addEventListener("change", changeDate);
   document.getElementById("prev-day").addEventListener("click", () => shiftDate(-1));
   document.getElementById("next-day").addEventListener("click", () => shiftDate(1));
-  document.getElementById("today").addEventListener("click", () => moveToDate(formatDate(new Date())));
+  document.getElementById("today").addEventListener("click", () => moveToDate(todayString()));
   document.getElementById("history-close").addEventListener("click", () => historyDialog.close());
 
   window.addEventListener("beforeunload", (event) => {

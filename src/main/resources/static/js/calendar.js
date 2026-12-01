@@ -1,6 +1,18 @@
-const FONT_SIZE_KEY = "fontSize";
-const STAFF_NAME_KEY = "staffName";
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
+import {
+  createButton,
+  createElement,
+  errorMessage,
+  formatDate,
+  formatJapaneseDate,
+  formatShortDate,
+  parseDate,
+  readErrorMessage,
+  setupFontSize,
+  setupStaffInput,
+  showToast,
+  todayString,
+} from "./common.js";
+
 const EVENT_TYPES = [
   { key: "HOSPITAL_VISIT", label: "通院・受診" },
   { key: "MEETING", label: "面談・会議" },
@@ -17,68 +29,12 @@ const dayTitle = document.getElementById("day-title");
 const dayEvents = document.getElementById("day-events");
 const addButton = document.getElementById("add-event");
 const eventForm = document.getElementById("event-form");
-const toast = document.getElementById("toast");
 
 let viewYear = 0;
 let viewMonth = 0;
 let selectedDate = "";
 let monthEvents = [];
 let formDirty = false;
-let toastTimer = null;
-
-// ---- ブラウザに覚えさせる ----
-
-function saveSetting(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch (error) {
-    // 保存できない環境では、今の画面だけに反映する
-  }
-}
-
-function loadSetting(key, fallback) {
-  try {
-    return localStorage.getItem(key) ?? fallback;
-  } catch (error) {
-    return fallback;
-  }
-}
-
-function applyFontSize(size) {
-  const html = document.documentElement;
-  html.classList.remove("size-large", "size-xlarge");
-  if (size !== "normal") {
-    html.classList.add("size-" + size);
-  }
-  document.querySelectorAll(".font-size__button").forEach((button) => {
-    button.classList.toggle("is-active", button.dataset.size === size);
-  });
-  saveSetting(FONT_SIZE_KEY, size);
-}
-
-// ---- 日付 ----
-
-function twoDigits(number) {
-  return String(number).padStart(2, "0");
-}
-
-function formatDate(date) {
-  return `${date.getFullYear()}-${twoDigits(date.getMonth() + 1)}-${twoDigits(date.getDate())}`;
-}
-
-function parseDate(dateString) {
-  return new Date(dateString + "T00:00:00");
-}
-
-function formatJapaneseDate(dateString) {
-  const date = parseDate(dateString);
-  return `${date.getMonth() + 1}月${date.getDate()}日（${WEEKDAYS[date.getDay()]}）`;
-}
-
-function formatShortDate(dateString) {
-  const date = parseDate(dateString);
-  return `${date.getMonth() + 1}/${date.getDate()}`;
-}
 
 // ---- 予定の小さな道具 ----
 
@@ -92,15 +48,6 @@ function eventCoversDate(event, dateString) {
 
 function eventTimeLabel(event) {
   return event.startTime ? event.startTime.slice(0, 5) : "終日";
-}
-
-function createElement(tagName, className, text) {
-  const element = document.createElement(tagName);
-  element.className = className;
-  if (text !== undefined) {
-    element.textContent = text;
-  }
-  return element;
 }
 
 // ---- 入力欄 ----
@@ -177,7 +124,7 @@ async function showMonth(year, month) {
 
 function renderGrid(gridStart, weeks) {
   grid.innerHTML = "";
-  const today = formatDate(new Date());
+  const today = todayString();
 
   for (let index = 0; index < weeks * 7; index++) {
     const date = new Date(gridStart);
@@ -185,9 +132,7 @@ function renderGrid(gridStart, weeks) {
     const dateString = formatDate(date);
     const events = monthEvents.filter((event) => eventCoversDate(event, dateString));
 
-    const cell = document.createElement("button");
-    cell.type = "button";
-    cell.className = "calendar__day";
+    const cell = createButton("calendar__day", "", () => selectDate(dateString));
     cell.dataset.date = dateString;
     if (date.getMonth() !== viewMonth) {
       cell.classList.add("is-other-month");
@@ -199,7 +144,6 @@ function renderGrid(gridStart, weeks) {
       cell.classList.add("is-selected");
     }
     cell.setAttribute("aria-label", `${formatJapaneseDate(dateString)}、予定${events.length}件`);
-    cell.addEventListener("click", () => selectDate(dateString));
 
     cell.append(createElement("span", "calendar__date", String(date.getDate())));
     for (const event of events.slice(0, MAX_CHIPS)) {
@@ -285,16 +229,16 @@ function renderDay(events) {
       item.append(createElement("p", "day-event__note", event.note));
     }
 
-        const actions = createElement("div", "record__actions");
-    const cancelButton = createElement("button", "record__action record__action--danger", "取り消す");
-    cancelButton.type = "button";
-    cancelButton.addEventListener("click", () => cancelEvent(event));
-    actions.append(cancelButton);
+    const actions = createElement("div", "record__actions");
+    actions.append(createButton("record__action record__action--danger", "取り消す", () => cancelEvent(event)));
     item.append(actions);
 
     dayEvents.append(item);
   }
 }
+
+// ---- 予定を取り消す ----
+
 async function cancelEvent(event) {
   const staffName = staffInput.value.trim();
   if (staffName === "") {
@@ -314,15 +258,14 @@ async function cancelEvent(event) {
       body: JSON.stringify({ cancelledBy: staffName }),
     });
     if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.message ?? "予定を取り消せませんでした。");
+      throw new Error(await readErrorMessage(response, "予定を取り消せませんでした。"));
     }
     showToast(`「${event.title}」を取り消しました（${staffName}）`);
     await showMonth(viewYear, viewMonth);
     await loadDay();
   } catch (error) {
     console.error(error);
-    showToast(error instanceof TypeError ? "サーバーにつながりませんでした。" : error.message);
+    showToast(errorMessage(error));
   }
 }
 
@@ -371,8 +314,7 @@ async function saveEvent(submitEvent) {
       }),
     });
     if (!response.ok) {
-      const data = await response.json().catch(() => ({}));
-      throw new Error(data.message ?? "予定を保存できませんでした。");
+      throw new Error(await readErrorMessage(response, "予定を保存できませんでした。"));
     }
     closeForm();
     showToast(`予定を入れました（${title}）`);
@@ -380,41 +322,27 @@ async function saveEvent(submitEvent) {
     await loadDay();
   } catch (error) {
     console.error(error);
-    const message = error instanceof TypeError ? "サーバーにつながりませんでした。" : error.message;
-    showFormError(`${message} 書いた内容は残っています。もう一度押してください。`);
+    showFormError(`${errorMessage(error)} 書いた内容は残っています。もう一度押してください。`);
   } finally {
     button.disabled = false;
     button.textContent = "予定を保存する";
   }
 }
 
-// ---- お知らせ ----
-
-function showToast(message) {
-  toast.textContent = message;
-  toast.classList.add("is-visible");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4000);
-}
-
 // ---- 最初に動かす ----
 
 async function init() {
-  applyFontSize(loadSetting(FONT_SIZE_KEY, "normal"));
-  staffInput.value = loadSetting(STAFF_NAME_KEY, "");
+  setupFontSize();
+  setupStaffInput(staffInput);
 
   for (const type of EVENT_TYPES) {
     eventForm.elements.type.append(new Option(type.label, type.key));
   }
   await fillResidentOptions();
 
-  document.querySelectorAll(".font-size__button").forEach((button) => {
-    button.addEventListener("click", () => applyFontSize(button.dataset.size));
-  });
-    staffInput.addEventListener("change", () => saveSetting(STAFF_NAME_KEY, staffInput.value.trim()));
   document.getElementById("prev-month").addEventListener("click", () => showMonth(viewYear, viewMonth - 1));
   document.getElementById("next-month").addEventListener("click", () => showMonth(viewYear, viewMonth + 1));
-  document.getElementById("this-month").addEventListener("click", () => selectDate(formatDate(new Date())));
+  document.getElementById("this-month").addEventListener("click", () => selectDate(todayString()));
   addButton.addEventListener("click", openForm);
   document.getElementById("event-cancel").addEventListener("click", () => {
     if (confirmDiscardForm()) {
@@ -434,7 +362,7 @@ async function init() {
   });
 
   const now = new Date();
-  selectedDate = formatDate(now);
+  selectedDate = todayString();
   await showMonth(now.getFullYear(), now.getMonth());
   await loadDay();
 }
