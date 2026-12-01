@@ -1,4 +1,5 @@
 import {
+  apiFetch,
   createElement,
   compareRooms,
   errorMessage,
@@ -9,6 +10,7 @@ import {
   parseDate,
   readErrorMessage,
   saveSetting,
+  setupAccount,
   setupFontSize,
   setupStaffInput,
   showToast,
@@ -79,7 +81,7 @@ async function loadHandover() {
   hideMarkerBar();
 
   try {
-    const response = await fetch(`/api/handover?date=${currentDate}`);
+    const response = await apiFetch(`/api/handover?date=${currentDate}`);
     if (!response.ok) {
       throw new Error(`申し送りを取得できませんでした（${response.status}）`);
     }
@@ -284,7 +286,7 @@ async function addMarker() {
   }
 
   try {
-    const response = await fetch("/api/handover/highlights", {
+    const response = await apiFetch("/api/handover/highlights", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...pendingMarker, createdBy: staffName }),
@@ -306,7 +308,7 @@ async function removeMarker(highlight) {
     return;
   }
   try {
-    const response = await fetch(`/api/handover/highlights/${highlight.id}`, { method: "DELETE" });
+    const response = await apiFetch(`/api/handover/highlights/${highlight.id}`, { method: "DELETE" });
     if (!response.ok) {
       throw new Error(await readErrorMessage(response, "マーカーを外せませんでした。"));
     }
@@ -346,7 +348,7 @@ async function addNote(event) {
   showFormError("");
 
   try {
-    const response = await fetch("/api/handover/notes", {
+    const response = await apiFetch("/api/handover/notes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ noteDate: currentDate, content: content, createdBy: staffName }),
@@ -370,6 +372,7 @@ async function addNote(event) {
 
 function init() {
   setupFontSize();
+  setupAccount();
   setupStaffInput(staffInput);
   dateInput.value = todayString();
   applyGroupMode(loadSetting(GROUP_MODE_KEY, "resident"));

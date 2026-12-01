@@ -144,3 +144,78 @@ export function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove("is-visible"), 4000);
 }
+
+// ---- サーバーとのやり取り（ログインと CSRF 対策つき） ----
+
+function readCookie(name) {
+  const prefix = `${name}=`;
+  for (const part of document.cookie.split("; ")) {
+    if (part.startsWith(prefix)) {
+      return decodeURIComponent(part.slice(prefix.length));
+    }
+  }
+  return null;
+}
+
+async function csrfToken({ refresh = false } = {}) {
+  let token = refresh ? null : readCookie("XSRF-TOKEN");
+  if (token === null) {
+    await fetch("/api/csrf");
+    token = readCookie("XSRF-TOKEN");
+  }
+  return token;
+}
+
+export async function apiFetch(url, options = {}) {
+  const method = (options.method ?? "GET").toUpperCase();
+  const needsToken = method !== "GET" && method !== "HEAD";
+
+  const send = async (refreshToken) => {
+    const headers = new Headers(options.headers ?? {});
+    if (needsToken) {
+      headers.set("X-XSRF-TOKEN", await csrfToken({ refresh: refreshToken }));
+    }
+    return fetch(url, { ...options, headers });
+  };
+
+  let response = await send(false);
+  if (needsToken && response.status === 403) {
+    response = await send(true);
+  }
+  if (response.status === 401) {
+    window.location.href = "/login.html";
+    throw new Error("ログインが切れました。もう一度ログインしてください。");
+  }
+  return response;
+}
+
+// ---- ログイン中の職員 ----
+
+export async function setupAccount() {
+  const nameArea = document.getElementById("account-name");
+  const logoutButton = document.getElementById("logout-button");
+  let me = null;
+
+  try {
+    const response = await apiFetch("/api/me");
+    if (response.ok) {
+      me = await response.json();
+      nameArea.textContent = `${me.name} さん`;
+    }
+  } catch (error) {
+    console.error(error);
+  }
+
+  logoutButton.addEventListener("click", async () => {
+    if (!window.confirm("ログアウトしますか？")) {
+      return;
+    }
+    try {
+      await apiFetch("/logout", { method: "POST" });
+    } finally {
+      window.location.href = "/login.html?logout";
+    }
+  });
+
+  return me;
+}

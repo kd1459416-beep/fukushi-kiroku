@@ -1,4 +1,5 @@
 import {
+  apiFetch,
   createButton,
   createElement,
   errorMessage,
@@ -7,6 +8,7 @@ import {
   formatShortDate,
   parseDate,
   readErrorMessage,
+  setupAccount,
   setupFontSize,
   setupStaffInput,
   showToast,
@@ -83,7 +85,7 @@ async function fillResidentOptions() {
   const select = eventForm.elements.residentId;
   select.append(new Option("施設全体（利用者なし）", ""));
   try {
-    const response = await fetch("/api/residents");
+    const response = await apiFetch("/api/residents");
     const residents = await response.json();
     residents.sort((a, b) => (a.room ?? "").localeCompare(b.room ?? "", "ja", { numeric: true }));
     for (const resident of residents) {
@@ -109,7 +111,7 @@ async function showMonth(year, month) {
   gridEnd.setDate(gridStart.getDate() + weeks * 7 - 1);
 
   try {
-    const response = await fetch(`/api/schedule?from=${formatDate(gridStart)}&to=${formatDate(gridEnd)}`);
+    const response = await apiFetch(`/api/schedule?from=${formatDate(gridStart)}&to=${formatDate(gridEnd)}`);
     if (!response.ok) {
       throw new Error(`予定の一覧を取得できませんでした（${response.status}）`);
     }
@@ -188,7 +190,7 @@ async function loadDay() {
   dayEvents.append(createElement("li", "handover__empty", "読み込んでいます…"));
 
   try {
-    const response = await fetch(`/api/schedule/day?date=${selectedDate}`);
+    const response = await apiFetch(`/api/schedule/day?date=${selectedDate}`);
     if (!response.ok) {
       throw new Error(`その日の予定を取得できませんでした（${response.status}）`);
     }
@@ -252,7 +254,7 @@ async function cancelEvent(event) {
   }
 
   try {
-    const response = await fetch(`/api/schedule/${event.id}/cancel`, {
+    const response = await apiFetch(`/api/schedule/${event.id}/cancel`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cancelledBy: staffName }),
@@ -299,7 +301,7 @@ async function saveEvent(submitEvent) {
   showFormError("");
 
   try {
-    const response = await fetch("/api/schedule", {
+    const response = await apiFetch("/api/schedule", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -333,6 +335,7 @@ async function saveEvent(submitEvent) {
 
 async function init() {
   setupFontSize();
+  setupAccount();
   setupStaffInput(staffInput);
 
   for (const type of EVENT_TYPES) {

@@ -1,4 +1,4 @@
-import { createElement, formatJapaneseDate, todayString } from "./common.js";
+import { apiFetch, createElement, formatJapaneseDate, todayString } from "./common.js";
 
 const title = document.getElementById("today-schedule-title");
 const list = document.getElementById("today-schedule-list");
@@ -27,7 +27,7 @@ export async function loadDaySchedule(dateString) {
   list.innerHTML = "";
 
   try {
-    const response = await fetch(`/api/schedule/day?date=${dateString}`);
+    const response = await apiFetch(`/api/schedule/day?date=${dateString}`);
     if (!response.ok) {
       throw new Error(`予定を取得できませんでした（${response.status}）`);
     }

@@ -1,4 +1,5 @@
 import {
+  apiFetch,
   compareRooms,
   createButton,
   createElement,
@@ -8,6 +9,7 @@ import {
   formatDateTime,
   parseDate,
   readErrorMessage,
+  setupAccount,
   setupFontSize,
   setupStaffInput,
   showToast,
@@ -118,7 +120,7 @@ function changeFilter() {
 // ---- サーバーからデータを取ってくる ----
 
 async function loadResidents() {
-  const response = await fetch("/api/residents");
+  const response = await apiFetch("/api/residents");
   residents = await response.json();
   residents.sort((a, b) =>
     compareRooms(a.room, b.room) || (a.nameKana ?? "").localeCompare(b.nameKana ?? "", "ja"));
@@ -140,7 +142,7 @@ async function loadRecords() {
   isDirty = false;
 
   try {
-    const response = await fetch(`/api/records?date=${currentDate}`);
+    const response = await apiFetch(`/api/records?date=${currentDate}`);
     if (!response.ok) {
       throw new Error(`記録を取得できませんでした（${response.status}）`);
     }
@@ -494,7 +496,7 @@ async function sendForm(form, request, successMessage) {
   showFormError(form, "");
 
   try {
-    const response = await fetch(request.url, {
+    const response = await apiFetch(request.url, {
       method: request.method,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(request.body),
@@ -537,7 +539,7 @@ async function openHistory(record) {
   historyDialog.showModal();
 
   try {
-    const response = await fetch(`/api/records/${record.id}/history`);
+    const response = await apiFetch(`/api/records/${record.id}/history`);
     if (!response.ok) {
       throw new Error(`履歴を取得できませんでした（${response.status}）`);
     }
@@ -618,6 +620,7 @@ function createChange(label, beforeText, afterText) {
 
 async function init() {
   setupFontSize();
+  setupAccount();
   setupStaffInput(staffInput);
   dateInput.value = todayString();
 
