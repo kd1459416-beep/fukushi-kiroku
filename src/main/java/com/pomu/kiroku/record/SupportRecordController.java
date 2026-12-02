@@ -34,7 +34,7 @@ public class SupportRecordController {
         return repository.findByResidentIdAndRecordDateOrderByRecordTimeAsc(residentId, date);
     }
 
-    @GetMapping ("/api/records")
+    @GetMapping("/api/records")
     public List<SupportRecord> listAllByDate(@RequestParam LocalDate date) {
         return repository.findByRecordDateOrderByRecordTimeAsc(date);
     }
@@ -42,6 +42,11 @@ public class SupportRecordController {
     @PostMapping("/api/records")
     public SupportRecord create(@RequestBody SupportRecord record) {
         return service.create(record);
+    }
+
+    @PostMapping("/api/records/bulk")
+    public List<SupportRecord> createBulk(@RequestBody RecordBulkCreateRequest request) {
+        return service.createBulk(request);
     }
 
     @PutMapping("/api/records/{id}")

@@ -6,7 +6,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>支援記録</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/record.css">
 </head>
 
 <body>
@@ -88,6 +89,14 @@
         <span class="record-form__label">利用者</span>
         <select name="residentId" class="record-form__select"></select>
       </label>
+      <fieldset class="record-form__bulk" hidden>
+        <legend class="record-form__label">まとめて入力する利用者 <span class="form-hint">（チェックを外した人には入りません）</span></legend>
+        <div class="record-form__bulk-tools">
+          <button type="button" class="date-nav__button" data-check="all">全員にチェック</button>
+          <button type="button" class="date-nav__button" data-check="none">全部外す</button>
+        </div>
+        <div class="record-form__bulk-list"></div>
+      </fieldset>
       <label class="record-form__field">
         <span class="record-form__label">時刻</span>
         <input type="time" name="recordTime" class="record-form__time" required>

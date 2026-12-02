@@ -2,6 +2,7 @@ package com.pomu.kiroku.resident;
 
 import java.util.List;
 import java.util.UUID;
+import java.text.Normalizer;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,16 +50,21 @@ public class ResidentController {
     }
 
     private void apply(Resident resident, ResidentRequest request) {
-        if (request.name() == null || request.name().isBlank()) {
+        String name = normalize(request.name());
+        if (name == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "名前を入れてください。");
         }
-        resident.setName(request.name().trim());
-        resident.setNameKana(blankToNull(request.nameKana()));
-        resident.setRoom(blankToNull(request.room()));
+        resident.setName(name);
+        resident.setNameKana(normalize(request.nameKana()));
+        resident.setRoom(normalize(request.room()));
     }
 
-    private String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
+    private String normalize(String value) {
+        if (value == null) {
+            return null;
+        }
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFKC).strip();
+        return normalized.isEmpty() ? null : normalized;
     }
 
     private Resident findOrThrow(UUID id) {

@@ -7,6 +7,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 
 @Service
 public class SupportRecordService {
@@ -16,8 +18,8 @@ public class SupportRecordService {
     private final CurrentStaff currentStaff;
 
     public SupportRecordService(SupportRecordRepository recordRepository,
-                                SupportRecordHistoryRepository historyRepository,
-                                CurrentStaff currentStaff) {
+            SupportRecordHistoryRepository historyRepository,
+            CurrentStaff currentStaff) {
         this.recordRepository = recordRepository;
         this.historyRepository = historyRepository;
         this.currentStaff = currentStaff;
@@ -30,6 +32,38 @@ public class SupportRecordService {
         historyRepository.save(
                 SupportRecordHistory.of(saved, HistoryAction.CREATED, 0L, saved.getCreatedBy(), null));
         return saved;
+    }
+
+    @Transactional
+    public List<SupportRecord> createBulk(RecordBulkCreateRequest request) {
+        if (request.residentIds() == null || request.residentIds().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "利用者を1人以上選んでください。");
+        }
+        if (request.recordDate() == null || request.recordTime() == null || request.category() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "日付・時刻・種類が足りません。");
+        }
+        if (request.content() == null || request.content().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "内容を入れてください。");
+        }
+
+        String staffName = currentStaff.name();
+        List<SupportRecord> savedRecords = new ArrayList<>();
+        for (UUID residentId : new LinkedHashSet<>(request.residentIds())) {
+            SupportRecord record = new SupportRecord();
+            record.setResidentId(residentId);
+            record.setRecordDate(request.recordDate());
+            record.setRecordTime(request.recordTime());
+            record.setCategory(request.category());
+            record.setContent(request.content().trim());
+            record.setImportant(request.important());
+            record.setCreatedBy(staffName);
+
+            SupportRecord saved = recordRepository.save(record);
+            historyRepository.save(
+                    SupportRecordHistory.of(saved, HistoryAction.CREATED, 0L, staffName, null));
+            savedRecords.add(saved);
+        }
+        return savedRecords;
     }
 
     @Transactional

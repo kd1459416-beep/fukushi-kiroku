@@ -1,0 +1,680 @@
+/* =========================================================
+   支援記録システム スタイル
+   方針：使いやすさ重視。マテリアルデザインの考え方のうち、
+   「押せるものが押せるように見える」「迷わない」に効くものだけを使う
+   ========================================================= */
+
+/* ---- 色・影・角の丸み（デザインの決まりごと） ---- */
+
+:root {
+  --color-bg: #f4f5f3;
+  --color-surface: #ffffff;
+  --color-text: #1f1f1f;
+  --color-sub: #5f6368;
+  --color-border: #c9cecb;
+  --color-line: #e6e8e7;
+  --color-accent: #2f6f5e;
+  --color-accent-dark: #24594b;
+  --color-accent-light: #e3efea;
+  --color-important: #c0392b;
+  --color-important-light: #fbeae7;
+  --color-focus: #f0b429;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.12), 0 1px 4px rgba(0, 0, 0, 0.06);
+  --shadow-2: 0 2px 4px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-3: 0 6px 16px rgba(0, 0, 0, 0.16), 0 12px 32px rgba(0, 0, 0, 0.12);
+
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --tap-size: 48px;
+}
+
+/* ---- 文字の大きさ（3段階） ---- */
+
+html {
+  font-size: 18px;
+}
+
+html.size-large {
+  font-size: 22px;
+}
+
+html.size-xlarge {
+  font-size: 26px;
+}
+
+/* ---- 全体の基本 ---- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "BIZ UDPGothic", sans-serif;
+  line-height: 1.7;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* キーボードで操作しているときの目印 */
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* =========================================================
+   ボタンの3つの段階
+   ========================================================= */
+
+/* 共通：押しやすい大きさ、押したときに少し沈む */
+
+.record-form__save,
+.print-button,
+.category__add,
+.date-nav__button,
+.category-nav__back,
+.record-form__cancel,
+.record-form__retry,
+.history__close,
+.record__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: var(--tap-size);
+  padding: 0 1.1rem;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.record-form__save:active,
+.print-button:active,
+.category__add:active,
+.date-nav__button:active,
+.category-nav__back:active,
+.record-form__cancel:active,
+.record-form__retry:active,
+.history__close:active,
+.record__action:active {
+  transform: translateY(1px);
+}
+
+/* 1. いちばん大事な操作：緑で塗る */
+
+.record-form__save,
+.print-button,
+.category__add {
+  border: none;
+  background: var(--color-accent);
+  color: #fff;
+  box-shadow: var(--shadow-1);
+}
+
+.record-form__save:hover,
+.print-button:hover,
+.category__add:hover {
+  background: var(--color-accent-dark);
+  box-shadow: var(--shadow-2);
+}
+
+.record-form__save:disabled {
+  opacity: 0.6;
+  cursor: wait;
+  box-shadow: none;
+}
+
+/* 2. 補助の操作：緑の枠だけ */
+
+.date-nav__button,
+.category-nav__back,
+.record-form__cancel,
+.record-form__retry,
+.history__close {
+  border: 2px solid var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-accent);
+}
+
+.date-nav__button:hover,
+.category-nav__back:hover,
+.record-form__cancel:hover,
+.record-form__retry:hover,
+.history__close:hover {
+  background: var(--color-accent-light);
+}
+
+/* 3. 控えめな操作：文字だけ */
+
+.record__action {
+  min-height: 44px;
+  padding: 0 0.8rem;
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 0.9rem;
+}
+
+.record__action:hover {
+  background: var(--color-accent-light);
+}
+
+.record__action--danger {
+  color: var(--color-important);
+}
+
+.record__action--danger:hover {
+  background: var(--color-important-light);
+}
+
+/* =========================================================
+   入力欄
+   ========================================================= */
+
+.selector__input,
+.record-form__time,
+.record-form__content,
+.record-form__select {
+  min-height: var(--tap-size);
+  padding: 0.4rem 0.7rem;
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  transition: border-color 0.15s;
+}
+
+.selector__input:hover,
+.record-form__time:hover,
+.record-form__content:hover,
+.record-form__select:hover {
+  border-color: #9aa19d;
+}
+
+.selector__input:focus,
+.record-form__time:focus,
+.record-form__content:focus,
+.record-form__select:focus {
+  border-color: var(--color-accent);
+}
+
+/* =========================================================
+   上の帯
+   ========================================================= */
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 1.5rem;
+  background: var(--color-accent);
+  color: #fff;
+  box-shadow: var(--shadow-2);
+}
+
+.header__left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.header__title {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: var(--radius-control);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.15s;
+}
+
+.nav__link:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.nav__link.is-current {
+  background: #fff;
+  color: var(--color-accent);
+}
+
+.font-size {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.font-size__button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  transition: background-color 0.15s;
+}
+
+.font-size__button:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.font-size__button.is-active {
+  background: #fff;
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+/* =========================================================
+   本体と、日付・利用者などを選ぶところ
+   ========================================================= */
+
+.main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.selector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  padding: 1rem 1.5rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.selector__item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.selector__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-sub);
+}
+
+.selector__input {
+  min-width: 12rem;
+}
+
+.date-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* =========================================================
+   記録のカード
+   ========================================================= */
+
+.category {
+  padding: 1rem 1.5rem 1.25rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.record__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+  margin-left: -0.8rem;
+}
+
+/* =========================================================
+   入力欄（書く・直す・取り消す・申し送りの追加）
+   ========================================================= */
+
+.record-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #f3f8f6;
+  border-left: 6px solid var(--color-accent);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-2);
+  animation: appear 0.18s ease-out;
+}
+
+.record-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.record-form__label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-sub);
+}
+
+.record-form__lead {
+  margin: 0;
+  font-weight: 700;
+}
+
+.record-form__time {
+  width: 9rem;
+}
+
+.record-form__content {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.record-form__select {
+  max-width: 18rem;
+}
+
+.record-form__error {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-important);
+}
+
+.record-form__error:empty {
+  display: none;
+}
+
+.record-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.record-form__save {
+  flex: 1 1 12rem;
+}
+
+/* =========================================================
+   お知らせ（画面の下に出る）
+   ========================================================= */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 2rem;
+  z-index: 10;
+  max-width: calc(100% - 2rem);
+  padding: 0.9rem 1.5rem;
+  border-radius: var(--radius-control);
+  background: #2b2b2b;
+  color: #fff;
+  font-weight: 700;
+  box-shadow: var(--shadow-3);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(1rem);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* =========================================================
+   履歴の窓
+   ========================================================= */
+
+.history {
+  width: min(40rem, 92vw);
+  max-height: 85vh;
+  padding: 1.5rem;
+  border: none;
+  border-radius: var(--radius-card);
+  color: var(--color-text);
+  box-shadow: var(--shadow-3);
+}
+
+.history[open] {
+  animation: appear 0.18s ease-out;
+}
+
+.history::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.history__title {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--color-accent);
+}
+
+.history del {
+  background: #fde2df;
+  color: #8e2b20;
+  text-decoration: line-through;
+}
+
+.history ins {
+  background: #dff3e8;
+  color: #1e5b3f;
+  text-decoration: none;
+}
+
+/* =========================================================
+   申し送りの画面
+   ========================================================= */
+
+.handover__title {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.4rem;
+}
+
+.handover__section {
+  margin-top: 1rem;
+  padding: 1rem 1.5rem 1.25rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.handover__heading {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+  color: var(--color-accent);
+}
+
+.handover__empty {
+  margin: 0;
+  color: var(--color-sub);
+}
+
+/* =========================================================
+   動き：意味のあるものだけ
+   ========================================================= */
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* =========================================================
+   印刷するときの見た目
+   ========================================================= */
+
+@media print {
+  .no-print,
+  .header,
+  .toast {
+    display: none !important;
+  }
+  html,
+  html.size-large,
+  html.size-xlarge {
+    font-size: 11pt;
+  }
+  body {
+    background: #fff;
+  }
+  .main {
+    max-width: none;
+    padding: 0;
+  }
+  .handover__title {
+    margin-top: 0;
+  }
+  .handover__section {
+    border: 1px solid #999;
+    border-radius: 0;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+  .handover__heading {
+    color: #000;
+  }
+}
+
+/* =========================================================
+   予定（カレンダー）
+   ========================================================= */
+
+.form-hint {
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--color-sub);
+}
+
+/* 種類ごとの色（色だけに頼らず、必ず文字も出す） */
+
+.type--hospital_visit {
+  --chip-bg: #fde8e4;
+  --chip-fg: #8e2b20;
+  --chip-line: #c0392b;
+}
+
+.type--meeting {
+  --chip-bg: #e5eefb;
+  --chip-fg: #1f4e8c;
+  --chip-line: #2e6db0;
+}
+
+.type--outing {
+  --chip-bg: #e3f2e8;
+  --chip-fg: #1e5b3f;
+  --chip-line: #2f8a5a;
+}
+
+.type--hospitalization {
+  --chip-bg: #f3e5f5;
+  --chip-fg: #6a1b7a;
+  --chip-line: #8e44ad;
+}
+
+.type--visitor_other {
+  --chip-bg: #efefe9;
+  --chip-fg: #4a4a40;
+  --chip-line: #8a8a7a;
+}
+
+.calendar {
+  padding: 0.75rem;
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-1);
+}
+
+.day-event__type {
+  padding: 0 0.6rem;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+/* =========================================================
+   ログイン中の職員（上の帯）
+   ========================================================= */
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.account__name {
+  font-weight: 700;
+}
+
+.account__logout {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 2px solid #fff;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: #fff;
+  font-weight: 700;
+  transition: background-color 0.15s;
+}
+
+.account__logout:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* =========================================================
+   職員の管理
+   ========================================================= */
+
+.nav__link[hidden] {
+  display: none;
+}

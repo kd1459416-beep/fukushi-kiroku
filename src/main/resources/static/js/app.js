@@ -18,6 +18,7 @@ import {
 } from "./common.js";
 import { loadDaySchedule } from "./today-schedule.js";
 
+const ALL_RESIDENTS = "all";
 const CATEGORIES = [
   { key: "DAYTIME_ACTIVITY", label: "日中活動" },
   { key: "MEAL", label: "食事" },
@@ -332,13 +333,20 @@ function openCreateForm(category, header, addButton) {
   closeActiveForm();
 
   const form = cloneTemplate(recordFormTemplate);
+  const activeResidents = residents.filter((resident) => resident.active);
 
   const residentSelect = form.elements.residentId;
   residentSelect.append(new Option("選んでください", ""));
-  for (const resident of residents.filter((resident) => resident.active)) {
+  residentSelect.append(new Option(`全員（まとめて入力・${activeResidents.length}人）`, ALL_RESIDENTS));
+  for (const resident of activeResidents) {
     residentSelect.append(new Option(residentLabel(resident.id), resident.id));
   }
   residentSelect.value = currentFilter;
+
+  setupBulkResidents(form, activeResidents);
+  residentSelect.addEventListener("change", () => {
+    form.querySelector(".record-form__bulk").hidden = residentSelect.value !== ALL_RESIDENTS;
+  });
 
   form.elements.recordTime.value = currentTime();
   form.addEventListener("input", () => {
@@ -356,6 +364,29 @@ function openCreateForm(category, header, addButton) {
   } else {
     form.elements.content.focus();
   }
+}
+
+function setupBulkResidents(form, activeResidents) {
+  const list = form.querySelector(".record-form__bulk-list");
+  for (const resident of activeResidents) {
+    const label = createElement("label", "record-form__check");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.name = "bulkResident";
+    checkbox.value = resident.id;
+    checkbox.checked = true;
+    label.append(checkbox, residentLabel(resident.id));
+    list.append(label);
+  }
+
+  form.querySelectorAll("[data-check]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const checked = button.dataset.check === "all";
+      list.querySelectorAll("input").forEach((checkbox) => {
+        checkbox.checked = checked;
+      });
+    });
+  });
 }
 
 function openEditForm(record, article) {
@@ -405,6 +436,10 @@ function openCancelForm(record, article, actions) {
 // ---- 書く・直す・取り消す：サーバーに送る ----
 
 async function createRecord(form, category) {
+  if (form.elements.residentId.value === ALL_RESIDENTS) {
+    await createBulkRecords(form, category);
+    return;
+  }
   const residentId = form.elements.residentId.value;
   if (residentId === "") {
     showFormError(form, "利用者を選んでください。");
@@ -433,6 +468,35 @@ async function createRecord(form, category) {
   if (saved) {
     await offerSchedule(recordId);
   }
+}
+
+async function createBulkRecords(form, category) {
+  const residentIds = [...form.querySelectorAll('input[name="bulkResident"]:checked')]
+    .map((checkbox) => checkbox.value);
+  if (residentIds.length === 0) {
+    showFormError(form, "まとめて入力する利用者に、1人以上チェックを付けてください。");
+    return;
+  }
+  const content = readContent(form);
+  if (content === null) {
+    return;
+  }
+  if (!window.confirm(`${residentIds.length}人に同じ内容を記録します。よろしいですか？`)) {
+    return;
+  }
+
+  await sendForm(form, {
+    url: "/api/records/bulk",
+    method: "POST",
+    body: {
+      residentIds: residentIds,
+      recordDate: currentDate,
+      recordTime: form.elements.recordTime.value,
+      category: category.key,
+      content: content,
+      important: form.elements.important.checked,
+    },
+  }, `${residentIds.length}人分の記録を保存しました（${currentTime()} ${currentStaffName()}）`);
 }
 
 async function updateRecord(form, record) {

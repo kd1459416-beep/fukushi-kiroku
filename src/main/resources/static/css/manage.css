@@ -1,0 +1,88 @@
+/* =========================================================
+   職員の管理
+   ========================================================= */
+
+.manage-form__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 1rem;
+}
+
+.manage-form__row .selector__input {
+  width: 100%;
+  min-width: 0;
+}
+
+.manage__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.manage__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.manage__item:first-child {
+  border-top: none;
+}
+
+.manage__item.is-disabled {
+  opacity: 0.6;
+}
+
+.manage__info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.manage__name {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.manage__login-id {
+  color: var(--color-sub);
+}
+
+.manage__badge {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.manage__badge--admin {
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.manage__badge--staff {
+  background: #eceeed;
+  color: var(--color-sub);
+}
+
+.manage__badge--disabled {
+  background: var(--color-important-light);
+  color: var(--color-important);
+}
+
+.manage__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.manage__sub {
+  color: var(--color-sub);
+}

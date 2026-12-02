@@ -1,0 +1,63 @@
+/* =========================================================
+   ログイン画面
+   ========================================================= */
+
+.login-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.login {
+  width: min(28rem, 100%);
+  padding: 2rem;
+  background: var(--color-surface);
+  border-top: 8px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-2);
+}
+
+.login__title {
+  margin: 0;
+  font-size: 1.6rem;
+  color: var(--color-accent);
+}
+
+.login__lead {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--color-sub);
+}
+
+.login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.login__input {
+  width: 100%;
+  font-size: 1.1rem;
+}
+
+.login__button {
+  margin-top: 0.5rem;
+  font-size: 1.1rem;
+}
+
+.login__message {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-control);
+  font-weight: 700;
+}
+
+.login__message--error {
+  background: var(--color-important-light);
+  color: var(--color-important);
+}
+
+.login__message--info {
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
