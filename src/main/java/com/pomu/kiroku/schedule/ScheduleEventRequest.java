@@ -11,5 +11,6 @@ public record ScheduleEventRequest(
         EventType type,
         String title,
         UUID residentId,
-        String note) {
+        String note,
+        UUID sourceRecordId) {
 }

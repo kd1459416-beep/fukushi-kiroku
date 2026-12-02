@@ -72,6 +72,16 @@
     <ol id="history-list" class="history__list"></ol>
   </dialog>
 
+
+  <dialog id="schedule-dialog" class="history" aria-labelledby="schedule-dialog-title">
+    <div class="history__header">
+      <h2 id="schedule-dialog-title" class="history__title">予定が見つかりました</h2>
+      <button type="button" id="schedule-dialog-close" class="history__close">入れない</button>
+    </div>
+    <p class="history__note">記録の中に、これからの日付がありました。カレンダーに入れますか？</p>
+    <ul id="schedule-dialog-list" class="history__list"></ul>
+  </dialog>
+
   <template id="record-form-template">
     <form class="record-form">
       <label class="record-form__field record-form__resident">

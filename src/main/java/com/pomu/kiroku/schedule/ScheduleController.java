@@ -1,5 +1,7 @@
 package com.pomu.kiroku.schedule;
 
+import com.pomu.kiroku.record.SupportRecord;
+import com.pomu.kiroku.record.SupportRecordRepository;
 import com.pomu.kiroku.resident.Resident;
 import com.pomu.kiroku.resident.ResidentRepository;
 import com.pomu.kiroku.staff.CurrentStaff;
@@ -27,13 +29,19 @@ public class ScheduleController {
 
     private final ScheduleEventRepository eventRepository;
     private final ResidentRepository residentRepository;
+    private final SupportRecordRepository recordRepository;
+    private final ScheduleCandidateFinder candidateFinder;
     private final CurrentStaff currentStaff;
 
     public ScheduleController(ScheduleEventRepository eventRepository,
-                              ResidentRepository residentRepository,
-                              CurrentStaff currentStaff) {
+            ResidentRepository residentRepository,
+            SupportRecordRepository recordRepository,
+            ScheduleCandidateFinder candidateFinder,
+            CurrentStaff currentStaff) {
         this.eventRepository = eventRepository;
         this.residentRepository = residentRepository;
+        this.recordRepository = recordRepository;
+        this.candidateFinder = candidateFinder;
         this.currentStaff = currentStaff;
     }
 
@@ -45,6 +53,20 @@ public class ScheduleController {
     @GetMapping("/day")
     public List<ScheduleEventView> day(@RequestParam LocalDate date) {
         return toViews(eventRepository.findOverlapping(date, date));
+    }
+
+    @GetMapping("/candidates")
+    public List<ScheduleCandidate> candidates(@RequestParam UUID recordId) {
+        SupportRecord record = recordRepository.findById(recordId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "記録が見つかりません。"));
+        if (record.isCancelled()) {
+            return List.of();
+        }
+        List<ScheduleEvent> alreadyMade = eventRepository.findBySourceRecordIdAndCancelledFalse(recordId);
+        return candidateFinder.find(record.getContent(), record.getRecordDate(), record.getCategory()).stream()
+                .filter((candidate) -> alreadyMade.stream()
+                        .noneMatch((event) -> event.getStartDate().equals(candidate.date())))
+                .toList();
     }
 
     @PostMapping
@@ -59,6 +81,7 @@ public class ScheduleController {
                 request.residentId(),
                 trimToNull(request.note()),
                 currentStaff.name());
+        event.setSourceRecordId(request.sourceRecordId());
         return toView(eventRepository.save(event));
     }
 

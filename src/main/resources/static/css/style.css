@@ -1596,3 +1596,17 @@ button {
 .manage__sub {
   color: var(--color-sub);
 }
+
+/* =========================================================
+   記録から予定を見つける
+   ========================================================= */
+.schedule-offer__when {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.schedule-offer__button {
+  margin-top: 0.75rem;
+}

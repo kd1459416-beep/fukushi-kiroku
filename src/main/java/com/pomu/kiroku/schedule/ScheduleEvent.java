@@ -29,6 +29,7 @@ public class ScheduleEvent {
 
     private String title;
     private UUID residentId;
+    private UUID sourceRecordId;
 
     @Column(columnDefinition = "text")
     private String note;
@@ -49,7 +50,7 @@ public class ScheduleEvent {
     }
 
     public ScheduleEvent(LocalDate startDate, LocalDate endDate, LocalTime startTime, EventType type,
-                         String title, UUID residentId, String note, String createdBy) {
+            String title, UUID residentId, String note, String createdBy) {
         this.startDate = startDate;
         this.endDate = endDate;
         this.startTime = startTime;
@@ -66,7 +67,7 @@ public class ScheduleEvent {
     }
 
     public void update(LocalDate startDate, LocalDate endDate, LocalTime startTime, EventType type,
-                       String title, UUID residentId, String note, String updatedBy) {
+            String title, UUID residentId, String note, String updatedBy) {
         this.startDate = startDate;
         this.endDate = endDate;
         this.startTime = startTime;
@@ -84,19 +85,71 @@ public class ScheduleEvent {
         this.cancelledAt = LocalDateTime.now();
     }
 
-    public UUID getId() { return id; }
-    public LocalDate getStartDate() { return startDate; }
-    public LocalDate getEndDate() { return endDate; }
-    public LocalTime getStartTime() { return startTime; }
-    public EventType getType() { return type; }
-    public String getTitle() { return title; }
-    public UUID getResidentId() { return residentId; }
-    public String getNote() { return note; }
-    public String getCreatedBy() { return createdBy; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public String getUpdatedBy() { return updatedBy; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
-    public boolean isCancelled() { return cancelled; }
-    public String getCancelledBy() { return cancelledBy; }
-    public LocalDateTime getCancelledAt() { return cancelledAt; }
+    public UUID getId() {
+        return id;
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public LocalTime getStartTime() {
+        return startTime;
+    }
+
+    public EventType getType() {
+        return type;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public UUID getResidentId() {
+        return residentId;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public String getUpdatedBy() {
+        return updatedBy;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    public String getCancelledBy() {
+        return cancelledBy;
+    }
+
+    public LocalDateTime getCancelledAt() {
+        return cancelledAt;
+    }
+
+    public UUID getSourceRecordId() {
+        return sourceRecordId;
+    }
+
+    public void setSourceRecordId(UUID sourceRecordId) {
+        this.sourceRecordId = sourceRecordId;
+    }
 }

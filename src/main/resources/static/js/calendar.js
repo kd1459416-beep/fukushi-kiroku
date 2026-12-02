@@ -38,6 +38,7 @@ let selectedDate = "";
 let monthEvents = [];
 let formDirty = false;
 let editingEvent = null;
+let sourceRecordId = null;
 
 // ---- 予定の小さな道具 ----
 
@@ -104,12 +105,24 @@ function openForm(event = null) {
   eventForm.elements.title.focus();
 }
 
+function openFormFromRecord(params) {
+  openForm();
+  sourceRecordId = params.get("recordId");
+  formTitle.textContent = "記録から予定を入れる";
+  eventForm.elements.type.value = params.get("type") ?? eventForm.elements.type.value;
+  eventForm.elements.title.value = params.get("title") ?? "";
+  eventForm.elements.startTime.value = params.get("time") ?? "";
+  eventForm.elements.residentId.value = params.get("residentId") ?? "";
+  formDirty = true;
+}
+
 function closeForm() {
   eventForm.reset();
   eventForm.hidden = true;
   addButton.hidden = false;
   formDirty = false;
   editingEvent = null;
+  sourceRecordId = null;
   showFormError("");
 }
 
@@ -354,6 +367,7 @@ async function saveEvent(submitEvent) {
         title: title,
         residentId: eventForm.elements.residentId.value || null,
         note: eventForm.elements.note.value.trim() || null,
+        sourceRecordId: sourceRecordId,
       }),
     });
     if (!response.ok) {
@@ -407,10 +421,16 @@ async function init() {
     }
   });
 
-  const now = new Date();
-  selectedDate = todayString();
-  await showMonth(now.getFullYear(), now.getMonth());
+  const params = new URLSearchParams(window.location.search);
+  selectedDate = params.get("date") ?? todayString();
+  const firstDate = parseDate(selectedDate);
+  await showMonth(firstDate.getFullYear(), firstDate.getMonth());
   await loadDay();
+
+  if (params.has("recordId")) {
+    openFormFromRecord(params);
+    history.replaceState(null, "", "/calendar.html");
+  }
 }
 
 init();

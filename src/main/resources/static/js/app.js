@@ -7,6 +7,7 @@ import {
   currentTime,
   errorMessage,
   formatDate,
+  formatJapaneseDate,
   formatDateTime,
   parseDate,
   readErrorMessage,
@@ -37,6 +38,8 @@ const board = document.getElementById("record-board");
 const recordFormTemplate = document.getElementById("record-form-template");
 const cancelFormTemplate = document.getElementById("cancel-form-template");
 const historyDialog = document.getElementById("history-dialog");
+const scheduleDialog = document.getElementById("schedule-dialog");
+const scheduleList = document.getElementById("schedule-dialog-list");
 const historyList = document.getElementById("history-list");
 
 let residents = [];
@@ -413,11 +416,12 @@ async function createRecord(form, category) {
     return;
   }
 
-  await sendForm(form, {
+  const recordId = crypto.randomUUID();
+  const saved = await sendForm(form, {
     url: "/api/records",
     method: "POST",
     body: {
-      id: crypto.randomUUID(),
+      id: recordId,
       residentId: residentId,
       recordDate: currentDate,
       recordTime: form.elements.recordTime.value,
@@ -426,6 +430,9 @@ async function createRecord(form, category) {
       important: form.elements.important.checked,
     },
   }, `${residentName(residentId)}さんの記録を保存しました（${currentTime()} ${currentStaffName()}）`);
+  if (saved) {
+    await offerSchedule(recordId);
+  }
 }
 
 async function updateRecord(form, record) {
@@ -434,7 +441,7 @@ async function updateRecord(form, record) {
     return;
   }
 
-  await sendForm(form, {
+  const saved = await sendForm(form, {
     url: `/api/records/${record.id}`,
     method: "PUT",
     body: {
@@ -446,7 +453,11 @@ async function updateRecord(form, record) {
       reason: form.elements.reason.value || null,
     },
   }, `${residentName(record.residentId)}さんの記録を修正しました（${currentTime()} ${currentStaffName()}）`);
+  if (saved) {
+    await offerSchedule(record.id);
+  }
 }
+
 
 async function cancelRecord(form, record) {
   const reason = form.elements.reason.value;
@@ -463,6 +474,51 @@ async function cancelRecord(form, record) {
       reason: reason,
     },
   }, `${residentName(record.residentId)}さんの記録を取り消しました（${currentTime()} ${currentStaffName()}）`);
+}
+
+// ---- 記録から予定を見つける ----
+
+async function offerSchedule(recordId) {
+  try {
+    const response = await apiFetch(`/api/schedule/candidates?recordId=${recordId}`);
+    if (!response.ok) {
+      return;
+    }
+    const candidates = await response.json();
+    const record = currentRecords.find((item) => item.id === recordId);
+    if (candidates.length === 0 || record === undefined) {
+      return;
+    }
+    scheduleList.replaceChildren(...candidates.map((candidate) => createCandidateItem(record, candidate)));
+    scheduleDialog.showModal();
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function createCandidateItem(record, candidate) {
+  const time = candidate.time ? candidate.time.slice(0, 5) : "時刻なし";
+  const item = createElement("li", "history__item");
+  item.append(
+    createElement("p", "schedule-offer__when", `${formatJapaneseDate(candidate.date)}　${time}`),
+    createElement("p", "history__content", candidate.excerpt),
+    createButton("record-form__save schedule-offer__button", "カレンダーに入れる", () => goToCalendar(record, candidate)),
+  );
+  return item;
+}
+
+function goToCalendar(record, candidate) {
+  const params = new URLSearchParams({
+    date: candidate.date,
+    type: candidate.type,
+    title: candidate.excerpt,
+    residentId: record.residentId,
+    recordId: record.id,
+  });
+  if (candidate.time) {
+    params.set("time", candidate.time.slice(0, 5));
+  }
+  window.location.href = `/calendar.html?${params}`;
 }
 
 async function sendForm(form, request, successMessage) {
@@ -486,6 +542,7 @@ async function sendForm(form, request, successMessage) {
     isDirty = false;
     showToast(successMessage);
     await loadRecords();
+    return true;
   } catch (error) {
     console.error(error);
     if (error.status === 409) {
@@ -495,6 +552,7 @@ async function sendForm(form, request, successMessage) {
     }
     saveButton.disabled = false;
     saveButton.textContent = originalLabel;
+    return false;
   }
 }
 
@@ -606,6 +664,7 @@ async function init() {
   document.getElementById("next-day").addEventListener("click", () => shiftDate(1));
   document.getElementById("today").addEventListener("click", () => moveToDate(todayString()));
   document.getElementById("history-close").addEventListener("click", () => historyDialog.close());
+  document.getElementById("schedule-dialog-close").addEventListener("click", () => scheduleDialog.close());
 
   window.addEventListener("beforeunload", (event) => {
     if (isDirty) {
