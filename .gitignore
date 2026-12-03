@@ -10,3 +10,6 @@ target/
 
 # ログ
 *.log
+
+# パスワードなど、公開しない設定
+secret.properties
