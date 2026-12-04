@@ -27,6 +27,16 @@ public class SupportRecordService {
 
     @Transactional
     public SupportRecord create(SupportRecord record) {
+        if (record.getId() == null || record.getResidentId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "利用者を選んでください。");
+        }
+        if (record.getRecordDate() == null || record.getRecordTime() == null || record.getCategory() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "日付・時刻・種類が足りません。");
+        }
+        if (record.getContent() == null || record.getContent().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "内容を入れてください。");
+        }
+        record.setContent(record.getContent().trim());
         record.setCreatedBy(currentStaff.name());
         SupportRecord saved = recordRepository.save(record);
         historyRepository.save(
